@@ -14,6 +14,32 @@
   }
 }
 
+@keyframes civicHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hero-enter {
+  animation: civicHeroEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-hero-enter-delayed {
+  animation: civicHeroEnter 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-enter,
+  .animate-hero-enter-delayed {
+    animation: none;
+  }
+}
+
 /* Ensure Leaflet map tiles and controls stay tidy inside rounded cards */
 .leaflet-container {
   font-family: inherit;

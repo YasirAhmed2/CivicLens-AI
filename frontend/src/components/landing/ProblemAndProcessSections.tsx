@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
+import { Reveal } from './Reveal';
 
 const REPORTING_CHALLENGES = [
   {
@@ -64,15 +65,12 @@ const PROCESS_STEPS = [
 export function ProblemAndProcessSections() {
   return (
     <>
-      {/* 5. Problem Section */}
-      <section className="border-b border-[#DCE5DF] bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-start gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <p className="text-xs font-semibold tracking-wider text-[#145C46] uppercase">
-                The Operational Bottleneck
-              </p>
-              <h2 className="font-editorial mt-3 text-2xl font-bold tracking-tight text-[#172B3A] sm:text-3xl">
+      {/* Problem Section */}
+      <section className="border-b border-[#DCE5DF] bg-white py-20 sm:py-24">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="grid items-start gap-14 lg:grid-cols-12">
+            <Reveal className="lg:col-span-5">
+              <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#172B3A] sm:text-3xl lg:leading-tight">
                 Small infrastructure problems become bigger when reporting fails.
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-[#667085] sm:text-base">
@@ -81,30 +79,33 @@ export function ProblemAndProcessSections() {
                 prioritized work across departments.
               </p>
 
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <div className="overflow-hidden rounded-md border border-[#DCE5DF]">
+              <div className="mt-8 grid grid-cols-2 gap-4">
+                <div className="group overflow-hidden rounded-md border border-[#DCE5DF]">
                   <img
                     src="/images/blocked_drain.jpg"
                     alt="Blocked roadside stormwater drain with debris and standing water"
                     loading="lazy"
-                    className="h-40 w-full object-cover"
+                    className="h-44 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                 </div>
-                <div className="overflow-hidden rounded-md border border-[#DCE5DF]">
+                <div className="group overflow-hidden rounded-md border border-[#DCE5DF]">
                   <img
                     src="/images/water_leak.jpg"
                     alt="Active municipal water pipe leakage flowing along road shoulder"
                     loading="lazy"
-                    className="h-40 w-full object-cover"
+                    className="h-44 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                 </div>
               </div>
-            </div>
+            </Reveal>
 
-            <div className="divide-y divide-[#E5ECE8] border-y border-[#E5ECE8] lg:col-span-7">
+            <Reveal delayMs={90} className="divide-y divide-[#E5ECE8] border-y border-[#E5ECE8] lg:col-span-7">
               {REPORTING_CHALLENGES.map((item) => (
-                <div key={item.title} className="flex items-start gap-3.5 py-5">
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[#DCE5DF] bg-[#F8FAF7] text-[#145C46]">
+                <div
+                  key={item.title}
+                  className="flex items-start gap-4 py-5 transition-colors hover:bg-[#F8FAF7]/70 sm:px-3"
+                >
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#DCE5DF] bg-[#F8FAF7] text-[#145C46]">
                     <AlertTriangle className="h-4 w-4" />
                   </div>
                   <div>
@@ -117,39 +118,37 @@ export function ProblemAndProcessSections() {
                   </div>
                 </div>
               ))}
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* 6. How It Works Section */}
+      {/* How It Works Section */}
       <section
         id="how-it-works"
-        className="border-b border-[#DCE5DF] bg-[#F8FAF7] py-16 sm:py-20"
+        className="border-b border-[#DCE5DF] bg-[#F8FAF7] py-20 sm:py-24"
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#145C46] uppercase">
-              How It Works
-            </p>
-            <h2 className="font-editorial mt-3 text-2xl font-bold tracking-tight text-[#172B3A] sm:text-3xl">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <Reveal className="max-w-2xl">
+            <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#172B3A] sm:text-3xl">
               From a citizen&apos;s observation to an actionable civic report.
             </h2>
-          </div>
+          </Reveal>
 
-          {/* Horizontal 5-column process on desktop, vertical timeline on mobile */}
-          <ol className="mt-12 grid gap-8 border-l-2 border-[#C3DBD0] pl-6 lg:grid-cols-5 lg:gap-6 lg:border-l-0 lg:border-t-2 lg:pl-0 lg:pt-8">
-            {PROCESS_STEPS.map((step) => (
-              <li key={step.num} className="relative">
-                <span className="font-editorial inline-flex h-8 w-8 items-center justify-center rounded border border-[#145C46] bg-[#DCEDE5] text-xs font-bold text-[#145C46]">
-                  {step.num}
-                </span>
-                <h3 className="mt-4 text-sm font-bold text-[#172B3A] sm:text-base">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#667085]">
-                  {step.detail}
-                </p>
+          <ol className="mt-12 grid gap-8 border-l-2 border-[#C3DBD0] pl-6 lg:grid-cols-5 lg:gap-7 lg:border-l-0 lg:border-t-2 lg:pl-0 lg:pt-9">
+            {PROCESS_STEPS.map((step, idx) => (
+              <li key={step.num}>
+                <Reveal delayMs={idx * 60}>
+                  <span className="font-editorial inline-flex h-8 w-8 items-center justify-center rounded border border-[#145C46] bg-[#DCEDE5] text-xs font-bold text-[#145C46]">
+                    {step.num}
+                  </span>
+                  <h3 className="mt-4 text-sm font-bold text-[#172B3A] sm:text-base">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#667085]">
+                    {step.detail}
+                  </p>
+                </Reveal>
               </li>
             ))}
           </ol>
