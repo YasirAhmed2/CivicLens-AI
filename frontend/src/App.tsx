@@ -4,6 +4,7 @@ import { CivicIntelligencePage } from './pages/CivicIntelligencePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { IssueDetailsPage } from './pages/IssueDetailsPage';
 import { IssueManagementPage } from './pages/IssueManagementPage';
+import { LandingPage } from './pages/LandingPage';
 import { ReportIssuePage } from './pages/ReportIssuePage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -11,7 +12,8 @@ export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<DashboardPage />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/report" element={<ReportIssuePage />} />
         <Route path="/issues" element={<IssueManagementPage />} />
         <Route path="/issues/:id" element={<IssueDetailsPage />} />

@@ -3,15 +3,16 @@ import {
   Bot,
   FilePlus2,
   FolderKanban,
+  Home,
   LayoutDashboard,
   Settings,
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/report', label: 'Report a Civic Issue', icon: FilePlus2 },
   { to: '/issues', label: 'Issue Management', icon: FolderKanban },
   { to: '/intelligence', label: 'Civic Intelligence', icon: Activity },
@@ -58,7 +59,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/'}
+              end={item.to === '/dashboard'}
               onClick={onCloseMobile}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
@@ -75,7 +76,15 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
         })}
       </nav>
 
-      <div className="border-t border-slate-200 p-4">
+      <div className="border-t border-slate-200 p-4 space-y-2.5">
+        <Link
+          to="/"
+          onClick={onCloseMobile}
+          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
+        >
+          <Home className="h-3.5 w-3.5 text-teal-700" />
+          <span>Public Website Home</span>
+        </Link>
         <div className="rounded-lg bg-slate-50 p-3">
           <p className="text-xs font-semibold text-slate-800">
             Evidence-First Triage

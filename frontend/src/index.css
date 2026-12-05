@@ -5,8 +5,12 @@
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
       sans-serif;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #f8faf7;
+    color: #172b3a;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 }
 
