@@ -1,0 +1,241 @@
+export const CIVIC_CATEGORIES = [
+  'Road Infrastructure',
+  'Waste Management',
+  'Water Supply',
+  'Drainage',
+  'Street Lighting',
+  'Public Infrastructure',
+  'Other',
+] as const;
+
+export type CivicCategory = (typeof CIVIC_CATEGORIES)[number];
+
+export const SEVERITY_LEVELS = ['Critical', 'High', 'Medium', 'Low'] as const;
+export type SeverityLevel = (typeof SEVERITY_LEVELS)[number];
+
+export const COMPLAINT_STATUSES = [
+  'Submitted',
+  'Under Review',
+  'Assigned',
+  'In Progress',
+  'Resolved',
+  'Rejected',
+] as const;
+export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
+
+export const PENDING_STATUSES: readonly ComplaintStatus[] = [
+  'Submitted',
+  'Under Review',
+  'Assigned',
+  'In Progress',
+];
+
+export const DEPARTMENTS = [
+  'Road Maintenance',
+  'Sanitation Department',
+  'Water Management',
+  'Drainage Department',
+  'Electrical Maintenance',
+  'General Maintenance',
+  'General Municipal Services',
+] as const;
+
+export type Department = (typeof DEPARTMENTS)[number];
+
+export const CATEGORY_DEFAULT_DEPARTMENT: Record<CivicCategory, Department> = {
+  'Road Infrastructure': 'Road Maintenance',
+  'Waste Management': 'Sanitation Department',
+  'Water Supply': 'Water Management',
+  Drainage: 'Drainage Department',
+  'Street Lighting': 'Electrical Maintenance',
+  'Public Infrastructure': 'General Maintenance',
+  Other: 'General Municipal Services',
+};
+
+export const SUPPORTED_IMAGE_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
+
+export const SUPPORTED_AUDIO_MIME_TYPES = [
+  'audio/webm',
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/wave',
+  'audio/x-wav',
+  'audio/ogg',
+  'audio/mp4',
+  'audio/m4a',
+  'audio/x-m4a',
+  'audio/aac',
+] as const;
+
+export type AiStatus = 'analyzed' | 'pending_review' | 'not_analyzed';
+export type AiDecisionStatus = 'pending' | 'confirmed' | 'overridden';
+export type DuplicateLinkStatus =
+  | 'pending'
+  | 'confirmed_duplicate'
+  | 'linked_related'
+  | 'dismissed';
+
+export interface RiskFactorBreakdown {
+  visible_severity_indicators: string[];
+  public_danger_level: 'Low' | 'Moderate' | 'Elevated' | 'Severe';
+  accessibility_impact: string;
+  citizen_reported_impact: string;
+  uncertainty_factors: string[];
+  confidence: number;
+  provisional_priority: SeverityLevel;
+  raw_model_severity: SeverityLevel;
+  guardrail_applied: boolean;
+  guardrail_note: string | null;
+  score: number;
+}
+
+export interface AudioExtraction {
+  original_language: 'Urdu' | 'English' | 'Mixed (Urdu/English)' | 'Other';
+  transcript_or_summary: string;
+  complaint_description: string;
+  issue_category: CivicCategory;
+  mentioned_location: string | null;
+  public_impact: string;
+  additional_details: string[];
+  confidence: number;
+  uncertain_observations: string[];
+  requires_human_review: boolean;
+}
+
+export interface StructuredCivicAnalysis {
+  issue_title: string;
+  category: CivicCategory;
+  description: string;
+  visual_evidence: string[];
+  uncertain_observations: string[];
+  severity: SeverityLevel;
+  confidence: number;
+  potential_impact: string;
+  recommended_action: string;
+  department: Department;
+  requires_human_review: boolean;
+  risk_assessment: RiskFactorBreakdown;
+  audio_extraction?: AudioExtraction | null;
+  model_used: string;
+  analyzed_at: string;
+}
+
+export interface IntelligentPriorityResult {
+  priority_level: SeverityLevel;
+  score: number;
+  explanation: string;
+  supporting_evidence: string[];
+  recommended_next_action: string;
+  factors: {
+    physical_danger: number;
+    related_reports_count: number;
+    related_reports_points: number;
+    accessibility_impact: number;
+    infrastructure_damage: number;
+    citizen_urgency: number;
+    visual_confidence: number;
+  };
+  guardrail_applied: boolean;
+  guardrail_note: string | null;
+}
+
+export interface DuplicateCandidate {
+  id: number;
+  source_complaint_id: number;
+  target_complaint_id: number;
+  target_ticket_id: string;
+  target_title: string;
+  target_category: string;
+  target_priority: SeverityLevel;
+  target_status: ComplaintStatus;
+  target_location: string;
+  target_is_sample: boolean;
+  similarity_score: number;
+  text_similarity: number;
+  geo_distance_km: number | null;
+  category_match: boolean;
+  embedding_method: 'gemini_embedding' | 'lexical_fallback';
+  status: DuplicateLinkStatus;
+  decided_by: string | null;
+  decision_note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DepartmentRule {
+  id: number;
+  name: string;
+  category_rule: CivicCategory | null;
+  description: string;
+  sla_hours: number;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ComplaintEvidenceRecord {
+  id: number;
+  complaint_id: number;
+  evidence_type: 'image' | 'audio' | 'text';
+  file_url: string | null;
+  mime_type: string | null;
+  original_name: string | null;
+  extracted_text: string | null;
+  created_at: string;
+}
+
+export interface StatusHistoryRecord {
+  id: number;
+  complaint_id: number;
+  from_status: string | null;
+  to_status: string;
+  changed_by: string;
+  note: string;
+  created_at: string;
+}
+
+export interface AuditLogRecord {
+  id: number;
+  complaint_id: number | null;
+  action_type: string;
+  actor_type: 'ai' | 'admin' | 'citizen' | 'system';
+  summary: string;
+  details: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface ComplaintRecord {
+  id: number;
+  ticket_id: string;
+  title: string;
+  description: string;
+  category: CivicCategory;
+  priority: SeverityLevel;
+  department: Department;
+  status: ComplaintStatus;
+  location: string;
+  latitude: number | null;
+  longitude: number | null;
+  image_url: string | null;
+  audio_url: string | null;
+  ai_status: AiStatus;
+  ai_analysis: StructuredCivicAnalysis | null;
+  ai_recommended_department: string | null;
+  ai_decision_status: AiDecisionStatus;
+  priority_explanation: string | null;
+  priority_supporting_evidence: string[];
+  recommended_action: string | null;
+  rejection_reason: string | null;
+  resolved_at: string | null;
+  parent_complaint_id: number | null;
+  is_duplicate: boolean;
+  internal_notes: string;
+  is_sample: boolean;
+  created_at: string;
+  updated_at: string;
+}
