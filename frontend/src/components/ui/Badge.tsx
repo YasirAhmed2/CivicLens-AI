@@ -1,40 +1,40 @@
 import type { AiStatus, ComplaintStatus, SeverityLevel } from '../../types/civic';
 
 const PRIORITY_STYLES: Record<SeverityLevel, string> = {
-  Critical: 'bg-red-500/15 text-red-300 border-red-400/30',
-  High: 'bg-orange-500/15 text-orange-300 border-orange-400/30',
-  Medium: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
-  Low: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
+  Critical: 'bg-red-50 text-red-700 border-red-200',
+  High: 'bg-orange-50 text-orange-800 border-orange-200',
+  Medium: 'bg-yellow-50 text-yellow-800 border-yellow-200',
+  Low: 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };
 
 const STATUS_STYLES: Record<ComplaintStatus, string> = {
-  Submitted: 'bg-sky-500/15 text-sky-300 border-sky-400/30',
-  'Under Review': 'bg-indigo-500/15 text-indigo-300 border-indigo-400/30',
-  Assigned: 'bg-violet-500/15 text-violet-300 border-violet-400/30',
-  'In Progress': 'bg-amber-500/15 text-amber-300 border-amber-400/30',
-  Resolved: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
-  Rejected: 'bg-rose-500/15 text-rose-300 border-rose-400/30',
+  Submitted: 'bg-sky-50 text-sky-700 border-sky-200',
+  'Under Review': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  Assigned: 'bg-violet-50 text-violet-700 border-violet-200',
+  'In Progress': 'bg-amber-50 text-amber-800 border-amber-200',
+  Resolved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Rejected: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
 const AI_STATUS_STYLES: Record<AiStatus, { label: string; style: string }> = {
   analyzed: {
     label: 'AI Analyzed',
-    style: 'bg-teal-500/15 text-teal-300 border-teal-400/30',
+    style: 'bg-teal-50 text-teal-700 border-teal-200',
   },
   pending_review: {
     label: 'AI Review Flagged',
-    style: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
+    style: 'bg-amber-50 text-amber-800 border-amber-200',
   },
   not_analyzed: {
     label: 'Manual / Pending AI',
-    style: 'bg-white/10 text-slate-300 border-white/15',
+    style: 'bg-slate-100 text-slate-600 border-slate-200',
   },
 };
 
 export function PriorityBadge({ priority }: { priority: SeverityLevel }) {
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium backdrop-blur-md ${PRIORITY_STYLES[priority]}`}
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${PRIORITY_STYLES[priority]}`}
     >
       {priority}
     </span>
@@ -44,7 +44,7 @@ export function PriorityBadge({ priority }: { priority: SeverityLevel }) {
 export function StatusBadge({ status }: { status: ComplaintStatus }) {
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium backdrop-blur-md ${STATUS_STYLES[status] ?? 'border-white/15 bg-white/10 text-slate-300'}`}
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status] ?? 'bg-slate-100 text-slate-700 border-slate-200'}`}
     >
       {status}
     </span>
@@ -54,13 +54,13 @@ export function StatusBadge({ status }: { status: ComplaintStatus }) {
 export function OriginBadge({ isSample }: { isSample: boolean }) {
   if (isSample) {
     return (
-      <span className="inline-flex items-center rounded-md border border-violet-400/30 bg-violet-500/15 px-2 py-0.5 text-xs font-medium text-violet-300 backdrop-blur-md">
+      <span className="inline-flex items-center rounded-md border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">
         Sample Data
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center rounded-md border border-teal-400/30 bg-teal-500/15 px-2 py-0.5 text-xs font-medium text-teal-300 backdrop-blur-md">
+    <span className="inline-flex items-center rounded-md border border-[#C3DBD0] bg-[#EAF3EE] px-2 py-0.5 text-xs font-medium text-[#145C46]">
       Citizen Report
     </span>
   );
@@ -70,7 +70,7 @@ export function AiStatusBadge({ status }: { status: AiStatus }) {
   const cfg = AI_STATUS_STYLES[status];
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium backdrop-blur-md ${cfg.style}`}
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${cfg.style}`}
     >
       {cfg.label}
     </span>

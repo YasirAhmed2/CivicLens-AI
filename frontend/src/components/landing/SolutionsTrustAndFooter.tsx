@@ -83,42 +83,42 @@ export function SolutionsTrustAndFooter() {
       {/* Two-Sided Platform Section */}
       <section
         id="solutions"
-        className="relative border-b border-white/10 py-20 sm:py-24"
+        className="border-b border-[#DCE5DF] bg-white py-20 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal className="max-w-2xl">
-            <h2 className="font-editorial text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#172B3A] sm:text-3xl">
               Designed for both citizens on the street and teams at city hall.
             </h2>
           </Reveal>
 
           <div className="mt-10 grid gap-8 lg:grid-cols-2">
             {/* Citizens */}
-            <Reveal className="glass-surface glass-interactive flex flex-col justify-between rounded-2xl p-8">
+            <Reveal className="glass-interactive flex flex-col justify-between rounded-xl border border-[#DCE5DF] bg-[#F8FAF7] p-8">
               <div>
-                <div className="flex items-center gap-2.5 text-sm font-semibold text-teal-300">
+                <div className="flex items-center gap-2.5 text-sm font-semibold text-[#145C46]">
                   <Users className="h-4 w-4" />
                   <span>For Citizens</span>
                 </div>
-                <h3 className="font-editorial mt-3 text-xl font-bold text-white">
+                <h3 className="font-editorial mt-3 text-xl font-bold text-[#172B3A]">
                   Submit clear evidence in under a minute
                 </h3>
                 <ul className="mt-5 space-y-3.5">
                   {CITIZEN_BENEFITS.map((item) => (
                     <li
                       key={item}
-                      className="flex items-start gap-2.5 text-sm text-slate-200"
+                      className="flex items-start gap-2.5 text-sm text-[#172B3A]"
                     >
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-400" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#145C46]" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mt-8 border-t border-white/10 pt-5">
+              <div className="mt-8 border-t border-[#DCE5DF] pt-5">
                 <Link
                   to="/report"
-                  className="group inline-flex items-center gap-1.5 text-sm font-semibold text-teal-300 transition-colors hover:text-teal-200"
+                  className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#145C46] hover:underline"
                 >
                   <span>Go to Report Submission</span>
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -129,32 +129,32 @@ export function SolutionsTrustAndFooter() {
             {/* Administrators */}
             <Reveal
               delayMs={90}
-              className="glass-surface glass-interactive flex flex-col justify-between rounded-2xl p-8"
+              className="glass-interactive flex flex-col justify-between rounded-xl border border-[#172B3A]/15 bg-white p-8"
             >
               <div>
-                <div className="flex items-center gap-2.5 text-sm font-semibold text-cyan-300">
-                  <UserCheck className="h-4 w-4" />
+                <div className="flex items-center gap-2.5 text-sm font-semibold text-[#172B3A]">
+                  <UserCheck className="h-4 w-4 text-[#145C46]" />
                   <span>For Administrators</span>
                 </div>
-                <h3 className="font-editorial mt-3 text-xl font-bold text-white">
+                <h3 className="font-editorial mt-3 text-xl font-bold text-[#172B3A]">
                   Triage, deduplicate, and route with full oversight
                 </h3>
                 <ul className="mt-5 space-y-3.5">
                   {ADMIN_BENEFITS.map((item) => (
                     <li
                       key={item}
-                      className="flex items-start gap-2.5 text-sm text-slate-200"
+                      className="flex items-start gap-2.5 text-sm text-[#172B3A]"
                     >
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#145C46]" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mt-8 border-t border-white/10 pt-5">
+              <div className="mt-8 border-t border-[#E5ECE8] pt-5">
                 <Link
                   to="/admin"
-                  className="group inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
+                  className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[#172B3A] hover:underline"
                 >
                   <span>Open Administrative Dashboard</span>
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -166,25 +166,25 @@ export function SolutionsTrustAndFooter() {
       </section>
 
       {/* Gemini AI Section */}
-      <section className="relative border-b border-white/10 py-20 sm:py-24">
+      <section className="border-b border-[#DCE5DF] bg-[#EFF6F2] py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="grid gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-300">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#145C46]">
                 <Sparkles className="h-4 w-4" />
                 <span>Google Gemini Integration</span>
               </div>
-              <h2 className="font-editorial mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              <h2 className="font-editorial mt-3 text-2xl font-bold tracking-tight text-[#172B3A] sm:text-3xl">
                 Practical AI assistance—grounded in evidence, never overstated.
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
+              <p className="mt-4 text-sm leading-relaxed text-[#667085] sm:text-base">
                 CivicLens AI uses the Google Gemini API strictly to structure
                 citizen-submitted evidence, compare semantic similarity, and
                 answer grounded operational questions.
               </p>
 
-              <div className="glass-surface mt-6 rounded-xl p-4 text-xs leading-relaxed text-slate-200">
-                <span className="font-bold text-teal-300">
+              <div className="mt-6 rounded-lg border border-[#B8D4C7] bg-white/90 p-4 text-xs leading-relaxed text-[#172B3A] shadow-2xs">
+                <span className="font-bold text-[#145C46]">
                   Scope boundary:{' '}
                 </span>
                 Gemini does not independently verify physical infrastructure,
@@ -198,12 +198,12 @@ export function SolutionsTrustAndFooter() {
                 <Reveal
                   key={cap.title}
                   delayMs={idx * 45}
-                  className="glass-surface glass-interactive rounded-2xl p-5"
+                  className="glass-interactive rounded-xl border border-[#C3DBD0] bg-white/95 p-5"
                 >
-                  <h3 className="text-sm font-bold text-white">
+                  <h3 className="text-sm font-bold text-[#172B3A]">
                     {cap.title}
                   </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#667085]">
                     {cap.text}
                   </p>
                 </Reveal>
@@ -216,15 +216,15 @@ export function SolutionsTrustAndFooter() {
       {/* Trust & Transparency Section */}
       <section
         id="about"
-        className="relative border-b border-white/10 py-20 sm:py-24"
+        className="border-b border-[#DCE5DF] bg-white py-20 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal className="max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-300">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#145C46]">
               <ShieldCheck className="h-4 w-4" />
               <span>Human Accountability</span>
             </div>
-            <h2 className="font-editorial mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h2 className="font-editorial mt-3 text-2xl font-bold tracking-tight text-[#172B3A] sm:text-3xl">
               Clear separation between AI suggestions and official decisions.
             </h2>
           </Reveal>
@@ -234,12 +234,12 @@ export function SolutionsTrustAndFooter() {
               <Reveal
                 key={item.title}
                 delayMs={idx * 50}
-                className="glass-surface glass-interactive rounded-2xl p-6"
+                className="glass-interactive rounded-xl border border-[#E5ECE8] bg-[#F8FAF7] p-6"
               >
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-[#172B3A]">
                   {item.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                <p className="mt-2 text-sm leading-relaxed text-[#667085]">
                   {item.text}
                 </p>
               </Reveal>
@@ -249,27 +249,27 @@ export function SolutionsTrustAndFooter() {
       </section>
 
       {/* Final CTA */}
-      <section className="relative py-20 sm:py-24">
-        <Reveal className="glass-surface mx-auto max-w-4xl rounded-3xl px-6 py-12 text-center sm:px-10">
-          <h2 className="font-editorial text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
+      <section className="bg-[#F8FAF7] py-20 sm:py-24">
+        <Reveal className="mx-auto max-w-4xl px-5 text-center sm:px-8">
+          <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#172B3A] sm:text-3xl lg:text-4xl">
             Make your city&apos;s problems visible. Make their resolution
             trackable.
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#667085] sm:text-base">
             Submit a photograph, voice note, or description to see CivicLens AI
             structure evidence for municipal review.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <Link
               to="/report"
-              className="btn-glass-primary group inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-white"
+              className="btn-civic-primary group inline-flex items-center gap-2 rounded-md px-6 py-3.5 text-sm font-semibold text-white"
             >
               <span>Submit Your First Report</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
               to="/login"
-              className="btn-glass-secondary inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold text-slate-100"
+              className="btn-civic-secondary inline-flex items-center gap-2 rounded-md px-6 py-3.5 text-sm font-semibold text-[#172B3A]"
             >
               <span>Sign In to Portal</span>
             </Link>
@@ -278,17 +278,17 @@ export function SolutionsTrustAndFooter() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/10 bg-white/[0.03] backdrop-blur-xl text-slate-200">
+      <footer className="bg-[#172B3A] text-white">
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
           <div className="grid gap-10 md:grid-cols-12">
             <div className="md:col-span-5">
               <div className="flex items-center gap-2.5">
                 <CivicLogoMark />
-                <span className="font-editorial text-lg font-bold tracking-tight text-white">
+                <span className="font-editorial text-lg font-bold tracking-tight">
                   CivicLens AI
                 </span>
               </div>
-              <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-400">
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-300">
                 Turning citizen evidence into intelligent civic action. Built to
                 transform public infrastructure photos, voice notes, and text
                 into structured municipal workflows.
@@ -296,42 +296,42 @@ export function SolutionsTrustAndFooter() {
             </div>
 
             <div className="md:col-span-3">
-              <h3 className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
+              <h3 className="text-xs font-semibold tracking-wider text-[#DCEDE5] uppercase">
                 Navigation
               </h3>
               <ul className="mt-3 space-y-2 text-sm text-slate-300">
                 <li>
-                  <a href="#home" className="transition-colors hover:text-white">
+                  <a href="#home" className="hover:text-white">
                     Home
                   </a>
                 </li>
                 <li>
-                  <a href="#how-it-works" className="transition-colors hover:text-white">
+                  <a href="#how-it-works" className="hover:text-white">
                     How it works
                   </a>
                 </li>
                 <li>
-                  <a href="#solutions" className="transition-colors hover:text-white">
+                  <a href="#solutions" className="hover:text-white">
                     Solutions
                   </a>
                 </li>
                 <li>
-                  <a href="#features" className="transition-colors hover:text-white">
+                  <a href="#features" className="hover:text-white">
                     Features
                   </a>
                 </li>
                 <li>
-                  <Link to="/report" className="transition-colors hover:text-white">
+                  <Link to="/report" className="hover:text-white">
                     Report an issue
                   </Link>
                 </li>
                 <li>
-                  <Link to="/login" className="transition-colors hover:text-white">
+                  <Link to="/login" className="hover:text-white">
                     Sign in
                   </Link>
                 </li>
                 <li>
-                  <Link to="/signup" className="transition-colors hover:text-white">
+                  <Link to="/signup" className="hover:text-white">
                     Citizen Sign up
                   </Link>
                 </li>
@@ -339,13 +339,13 @@ export function SolutionsTrustAndFooter() {
             </div>
 
             <div className="md:col-span-4">
-              <h3 className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
+              <h3 className="text-xs font-semibold tracking-wider text-[#DCEDE5] uppercase">
                 Reporting Categories
               </h3>
               <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-slate-300">
                 {FOOTER_CATEGORIES.map((cat) => (
                   <li key={cat}>
-                    <Link to="/report" className="transition-colors hover:text-white">
+                    <Link to="/report" className="hover:text-white">
                       {cat}
                     </Link>
                   </li>
@@ -354,7 +354,7 @@ export function SolutionsTrustAndFooter() {
             </div>
           </div>
 
-          <div className="mt-10 border-t border-white/10 pt-6 text-xs text-slate-400">
+          <div className="mt-10 border-t border-white/15 pt-6 text-xs text-slate-400">
             CivicLens AI · Public Infrastructure Intelligence Platform
           </div>
         </div>

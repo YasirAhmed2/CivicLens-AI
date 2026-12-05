@@ -268,10 +268,10 @@ export function AiAssistantPage() {
                   ) : null}
 
                   <div
-                    className={`max-w-[84%] rounded-2xl px-4 py-3 text-sm leading-relaxed backdrop-blur-md ${
+                    className={`max-w-[84%] rounded-xl px-4 py-3 text-sm leading-relaxed ${
                       m.role === 'user'
-                        ? 'border border-teal-400/35 bg-teal-500/20 text-white shadow-[0_10px_28px_-10px_rgba(20,184,166,0.45)]'
-                        : 'border border-white/10 bg-white/5 text-slate-100'
+                        ? 'bg-[#145C46] text-white'
+                        : 'border border-[#DCE5DF] bg-[#F8FAF7] text-[#172B3A]'
                     }`}
                   >
                     <div className="whitespace-pre-line">{m.content}</div>

@@ -124,7 +124,7 @@ export function CivicIntelligencePage() {
               type="button"
               onClick={handleGenerateBrief}
               disabled={generating}
-              className="btn-glass-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+              className="btn-civic-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-60"
             >
               {generating ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -393,37 +393,30 @@ export function CivicIntelligencePage() {
                   layout="vertical"
                   margin={{ top: 4, right: 20, left: 20, bottom: 4 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.10)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis
                     type="number"
                     domain={[0, 100]}
                     unit="%"
-                    tick={{ fontSize: 11, fill: '#94a3b8' }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
-                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#475569' }}
                   />
                   <YAxis
                     type="category"
                     dataKey="department"
                     width={150}
-                    tick={{ fontSize: 11, fill: '#cbd5e1' }}
-                    axisLine={false}
-                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#334155' }}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'rgba(10, 16, 30, 0.92)',
-                      backdropFilter: 'blur(16px)',
-                      borderRadius: '12px',
-                      borderColor: 'rgba(255,255,255,0.16)',
-                      color: '#f1f5f9',
+                      borderRadius: '8px',
+                      borderColor: '#e2e8f0',
                       fontSize: '12px',
                     }}
                   />
                   <Bar
                     dataKey="backlogRate"
                     name="Open Rate %"
-                    fill="#14b8a6"
+                    fill="#145C46"
                     radius={[0, 4, 4, 0]}
                   />
                 </BarChart>

@@ -30,31 +30,24 @@ export function AppLayout({ title, subtitle, children }: AppLayoutProps) {
   }, []);
 
   return (
-    <div className="civic-dark-shell relative min-h-screen overflow-x-hidden bg-[#060a13] text-slate-100">
-      {/* Blurred radial gradient orbs behind glass containers */}
+    <div className="relative min-h-screen overflow-x-hidden bg-[#F7F9F7] text-[#172B3A]">
+      {/* Subtle architectural daylight tint behind frosted layout panels */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
         <div
-          className="animate-orb-a absolute -top-28 -left-16 h-[28rem] w-[28rem] rounded-full blur-[130px]"
+          className="absolute -top-32 right-0 h-[28rem] w-[28rem] rounded-full blur-[130px]"
           style={{
             background:
-              'radial-gradient(circle, rgba(20,184,166,0.24) 0%, rgba(16,185,129,0.08) 55%, transparent 75%)',
+              'radial-gradient(circle, rgba(20,92,70,0.08) 0%, rgba(220,237,229,0.22) 55%, transparent 78%)',
           }}
         />
         <div
-          className="animate-orb-b absolute top-1/4 -right-24 h-[32rem] w-[32rem] rounded-full blur-[140px]"
+          className="absolute -bottom-32 left-1/4 h-[26rem] w-[26rem] rounded-full blur-[130px]"
           style={{
             background:
-              'radial-gradient(circle, rgba(56,189,248,0.20) 0%, rgba(99,102,241,0.10) 55%, transparent 78%)',
-          }}
-        />
-        <div
-          className="animate-orb-a absolute -bottom-32 left-1/3 h-[26rem] w-[26rem] rounded-full blur-[130px]"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(16,185,129,0.18) 0%, rgba(14,165,233,0.08) 55%, transparent 78%)',
+              'radial-gradient(circle, rgba(23,43,58,0.06) 0%, rgba(226,232,240,0.20) 55%, transparent 78%)',
           }}
         />
       </div>

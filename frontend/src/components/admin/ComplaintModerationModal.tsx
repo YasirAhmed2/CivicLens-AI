@@ -97,20 +97,20 @@ export function ComplaintModerationModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#172B3A]/45 p-4 backdrop-blur-xs"
       onClick={() => !submitting && onClose()}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-white/15 border-t-white/30 bg-[#0b1220]/90 text-slate-100 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_25px_70px_-15px_rgba(0,0,0,0.85)]"
+        className="w-full max-w-lg rounded-2xl border border-[#DCE5DF] bg-white/95 text-[#172B3A] backdrop-blur-xl shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div className="flex items-start gap-2.5">
             <div
-              className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+              className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                 isDelete
-                  ? 'border-rose-400/30 bg-rose-500/15 text-rose-300'
-                  : 'border-amber-400/30 bg-amber-500/15 text-amber-300'
+                  ? 'bg-rose-100 text-rose-700'
+                  : 'bg-amber-100 text-amber-700'
               }`}
             >
               {isDelete ? (
@@ -120,13 +120,13 @@ export function ComplaintModerationModal({
               )}
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-white">
+              <h3 className="text-sm font-semibold text-slate-900">
                 {isDelete
                   ? 'Delete Complaint Permanently'
                   : 'Reject Complaint with Reason'}
               </h3>
-              <p className="mt-0.5 text-xs text-slate-400">
-                <span className="font-mono font-semibold text-teal-300">
+              <p className="mt-0.5 text-xs text-slate-500">
+                <span className="font-mono font-semibold text-slate-700">
                   {target.ticket_id}
                 </span>{' '}
                 · {target.title}
@@ -137,7 +137,7 @@ export function ComplaintModerationModal({
             type="button"
             disabled={submitting}
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -146,8 +146,8 @@ export function ComplaintModerationModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
           {isDelete ? (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-500/15 p-3 text-rose-200">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+            <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>
                 This permanently removes the complaint, attached uploaded files,
                 status history, and duplicate links from SQLite. Your reason is
@@ -155,15 +155,15 @@ export function ComplaintModerationModal({
               </span>
             </div>
           ) : (
-            <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 p-3 text-amber-200">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">
               The complaint will remain visible in history marked as{' '}
-              <strong className="text-amber-100">Rejected</strong>, and your specific reason will be visible
+              <strong>Rejected</strong>, and your specific reason will be visible
               to the citizen and stored in the audit trail.
             </div>
           )}
 
           <div>
-            <p className="mb-1.5 font-semibold text-slate-300">
+            <p className="mb-1.5 font-semibold text-slate-700">
               Quick Reasons (Click to populate)
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -172,7 +172,7 @@ export function ComplaintModerationModal({
                   key={preset}
                   type="button"
                   onClick={() => setReason(preset)}
-                  className="btn-glass-secondary rounded-md px-2.5 py-1 text-[11px] font-medium text-slate-200"
+                  className="btn-civic-secondary rounded-md px-2.5 py-1 text-[11px] font-medium text-slate-700"
                 >
                   {preset}
                 </button>
@@ -183,7 +183,7 @@ export function ComplaintModerationModal({
           <div>
             <label
               htmlFor="moderation-reason"
-              className="block font-semibold text-slate-200"
+              className="block font-semibold text-slate-700"
             >
               {isDelete ? 'Deletion Reason (Required) *' : 'Rejection Reason (Required) *'}
             </label>
@@ -197,12 +197,12 @@ export function ComplaintModerationModal({
                   ? 'Specify why this complaint record is being deleted...'
                   : 'Specify why this complaint is being rejected...'
               }
-              className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-400 focus:border-teal-400/60 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#145C46] focus:outline-none"
             />
           </div>
 
           {error ? (
-            <div className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-2 text-rose-200">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">
               {error}
             </div>
           ) : null}
@@ -212,17 +212,17 @@ export function ComplaintModerationModal({
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="btn-glass-secondary rounded-lg px-3.5 py-2 font-semibold text-slate-200"
+              className="btn-civic-secondary rounded-lg px-3.5 py-2 font-semibold text-slate-700"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-60 ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-semibold text-white hover:-translate-y-0.5 disabled:opacity-60 ${
                 isDelete
-                  ? 'border-rose-400/40 border-t-rose-200/50 bg-rose-600/90 hover:bg-rose-500 hover:shadow-[0_0_24px_rgba(244,63,94,0.45)]'
-                  : 'border-amber-400/40 border-t-amber-200/50 bg-amber-600/90 hover:bg-amber-500 hover:shadow-[0_0_24px_rgba(245,158,11,0.4)]'
+                  ? 'bg-rose-600 hover:bg-rose-700 hover:shadow-md'
+                  : 'bg-amber-600 hover:bg-amber-700 hover:shadow-md'
               }`}
             >
               {submitting ? (
