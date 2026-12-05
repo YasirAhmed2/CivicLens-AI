@@ -85,42 +85,63 @@ export function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#F8FAF7] px-4 py-10 text-[#172B3A]">
-      <div className="mx-auto w-full max-w-md">
+    <div className="civic-dark-shell relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#060a13] px-4 py-10 text-slate-100">
+      {/* Blurred radial gradient orbs behind glass card */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        <div
+          className="animate-orb-a absolute -top-24 right-1/4 h-[26rem] w-[26rem] rounded-full blur-[130px]"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(20,184,166,0.28) 0%, rgba(16,185,129,0.10) 60%, transparent 78%)',
+          }}
+        />
+        <div
+          className="animate-orb-b absolute -bottom-24 left-1/4 h-[26rem] w-[26rem] rounded-full blur-[130px]"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(99,102,241,0.24) 0%, rgba(56,189,248,0.12) 60%, transparent 78%)',
+          }}
+        />
+      </div>
+
+      <div className="animate-hero-enter relative z-10 mx-auto my-auto w-full max-w-md">
         <div className="mb-8 flex items-center justify-between">
-          <Link to="/" className="inline-flex items-center gap-2.5">
+          <Link to="/" className="group inline-flex items-center gap-2.5">
             <CivicLogoMark />
-            <span className="font-editorial text-lg font-bold tracking-tight text-[#172B3A]">
+            <span className="font-editorial text-lg font-bold tracking-tight text-white transition-colors group-hover:text-teal-300">
               CivicLens AI
             </span>
           </Link>
           <Link
             to="/"
-            className="text-xs font-semibold text-[#145C46] hover:underline"
+            className="btn-glass-secondary rounded-lg px-3 py-1.5 text-xs font-semibold text-teal-300"
           >
             &larr; Public Home
           </Link>
         </div>
 
-        <div className="rounded-lg border border-[#DCE5DF] bg-white p-7 shadow-xs">
-          <h1 className="font-editorial text-2xl font-bold text-[#172B3A]">
+        <div className="rounded-2xl border border-white/10 border-t-white/25 bg-white/5 p-7 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_25px_60px_-15px_rgba(2,6,23,0.82)]">
+          <h1 className="font-editorial text-2xl font-bold text-white">
             Create a Citizen Account
           </h1>
-          <p className="mt-1.5 text-sm text-[#667085]">
+          <p className="mt-1.5 text-sm text-slate-300">
             Register to submit civic reports, attach evidence, and track
             resolution updates.
           </p>
 
           {error ? (
-            <div className="mt-4 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-400/35 bg-rose-500/15 p-3 text-xs text-rose-200">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
               <span>{error}</span>
             </div>
           ) : null}
 
           {success ? (
-            <div className="mt-4 flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 p-3 text-xs text-emerald-200">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
               <span>{success}</span>
             </div>
           ) : null}
@@ -129,12 +150,12 @@ export function SignupPage() {
             <div>
               <label
                 htmlFor="signup-name"
-                className="block text-xs font-semibold text-[#172B3A]"
+                className="block text-xs font-semibold text-slate-200"
               >
                 Full Name
               </label>
               <div className="relative mt-1.5">
-                <User className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#667085]" />
+                <User className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
                 <input
                   id="signup-name"
                   type="text"
@@ -142,7 +163,7 @@ export function SignupPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Ayesha Khan"
-                  className="w-full rounded-md border border-[#CFDAD3] bg-white py-2 pr-3 pl-9 text-sm text-[#172B3A] placeholder:text-slate-400 focus:border-[#145C46] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 py-2.5 pr-3 pl-9 text-sm text-white placeholder:text-slate-400 focus:border-teal-400/60 focus:outline-none"
                 />
               </div>
             </div>
@@ -150,12 +171,12 @@ export function SignupPage() {
             <div>
               <label
                 htmlFor="signup-email"
-                className="block text-xs font-semibold text-[#172B3A]"
+                className="block text-xs font-semibold text-slate-200"
               >
                 Email Address
               </label>
               <div className="relative mt-1.5">
-                <Mail className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#667085]" />
+                <Mail className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
                 <input
                   id="signup-email"
                   type="email"
@@ -163,7 +184,7 @@ export function SignupPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="ayesha@example.com"
-                  className="w-full rounded-md border border-[#CFDAD3] bg-white py-2 pr-3 pl-9 text-sm text-[#172B3A] placeholder:text-slate-400 focus:border-[#145C46] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 py-2.5 pr-3 pl-9 text-sm text-white placeholder:text-slate-400 focus:border-teal-400/60 focus:outline-none"
                 />
               </div>
             </div>
@@ -171,12 +192,12 @@ export function SignupPage() {
             <div>
               <label
                 htmlFor="signup-password"
-                className="block text-xs font-semibold text-[#172B3A]"
+                className="block text-xs font-semibold text-slate-200"
               >
                 Password
               </label>
               <div className="relative mt-1.5">
-                <Lock className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#667085]" />
+                <Lock className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
                 <input
                   id="signup-password"
                   type={showPassword ? 'text' : 'password'}
@@ -184,13 +205,13 @@ export function SignupPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Create a strong password"
-                  className="w-full rounded-md border border-[#CFDAD3] bg-white py-2 pr-10 pl-9 text-sm text-[#172B3A] placeholder:text-slate-400 focus:border-[#145C46] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 py-2.5 pr-10 pl-9 text-sm text-white placeholder:text-slate-400 focus:border-teal-400/60 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute top-2 right-2.5 rounded p-1 text-[#667085] hover:text-[#172B3A]"
+                  className="absolute top-2.5 right-2.5 rounded p-1 text-slate-400 hover:text-white"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -205,12 +226,12 @@ export function SignupPage() {
                   <div
                     key={r.label}
                     className={`flex items-center gap-1.5 text-[11px] ${
-                      r.met ? 'text-[#145C46] font-medium' : 'text-[#667085]'
+                      r.met ? 'font-medium text-teal-300' : 'text-slate-400'
                     }`}
                   >
                     <CheckCircle2
                       className={`h-3 w-3 shrink-0 ${
-                        r.met ? 'text-[#145C46]' : 'text-slate-300'
+                        r.met ? 'text-teal-400' : 'text-slate-600'
                       }`}
                     />
                     <span>{r.label}</span>
@@ -222,12 +243,12 @@ export function SignupPage() {
             <div>
               <label
                 htmlFor="signup-confirm"
-                className="block text-xs font-semibold text-[#172B3A]"
+                className="block text-xs font-semibold text-slate-200"
               >
                 Confirm Password
               </label>
               <div className="relative mt-1.5">
-                <Lock className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#667085]" />
+                <Lock className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
                 <input
                   id="signup-confirm"
                   type={showPassword ? 'text' : 'password'}
@@ -235,7 +256,7 @@ export function SignupPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter your password"
-                  className="w-full rounded-md border border-[#CFDAD3] bg-white py-2 pr-3 pl-9 text-sm text-[#172B3A] placeholder:text-slate-400 focus:border-[#145C46] focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-white/5 py-2.5 pr-3 pl-9 text-sm text-white placeholder:text-slate-400 focus:border-teal-400/60 focus:outline-none"
                 />
               </div>
             </div>
@@ -243,7 +264,7 @@ export function SignupPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#145C46] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#104A38] disabled:opacity-60"
+              className="btn-glass-primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
             >
               {submitting ? (
                 <>
@@ -256,11 +277,11 @@ export function SignupPage() {
             </button>
           </form>
 
-          <p className="mt-6 border-t border-[#E5ECE8] pt-5 text-center text-xs text-[#667085]">
+          <p className="mt-6 border-t border-white/10 pt-5 text-center text-xs text-slate-400">
             Already have an account?{' '}
             <Link
               to="/login"
-              className="font-semibold text-[#145C46] hover:underline"
+              className="font-semibold text-teal-300 hover:text-teal-200 hover:underline"
             >
               Sign in
             </Link>

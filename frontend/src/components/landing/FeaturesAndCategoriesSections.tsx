@@ -93,24 +93,24 @@ export function FeaturesAndCategoriesSections() {
       {/* Core Features Section */}
       <section
         id="features"
-        className="border-b border-[#DCE5DF] bg-white py-20 sm:py-24"
+        className="relative border-b border-white/10 py-20 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal className="max-w-2xl">
-            <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#172B3A] sm:text-3xl">
+            <h2 className="font-editorial text-2xl font-bold tracking-tight text-white sm:text-3xl">
               Built for structured civic intake and accountable municipal triage.
             </h2>
           </Reveal>
 
           <div className="mt-10 grid gap-6 lg:grid-cols-2">
-            <Reveal className="rounded-lg border border-[#DCE5DF] bg-[#F8FAF7] p-7 transition-colors hover:border-[#B8D4C7]">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded border border-[#C3DBD0] bg-[#DCEDE5] text-[#145C46]">
+            <Reveal className="glass-surface glass-interactive rounded-2xl p-7">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-teal-400/30 bg-teal-500/15 text-teal-300">
                 <Camera className="h-5 w-5" />
               </span>
-              <h3 className="font-editorial mt-5 text-lg font-bold text-[#172B3A]">
+              <h3 className="font-editorial mt-5 text-lg font-bold text-white">
                 Multimodal reporting
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#667085]">
+              <p className="mt-2 text-sm leading-relaxed text-slate-300">
                 Citizens can upload scene photographs, record or attach voice
                 complaints in Urdu or English, type brief descriptions, and pin
                 location coordinates without guessing technical categories.
@@ -119,15 +119,15 @@ export function FeaturesAndCategoriesSections() {
 
             <Reveal
               delayMs={80}
-              className="rounded-lg border border-[#DCE5DF] bg-[#F8FAF7] p-7 transition-colors hover:border-[#B8D4C7]"
+              className="glass-surface glass-interactive rounded-2xl p-7"
             >
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded border border-[#C3DBD0] bg-[#DCEDE5] text-[#145C46]">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-teal-400/30 bg-teal-500/15 text-teal-300">
                 <ScanEye className="h-5 w-5" />
               </span>
-              <h3 className="font-editorial mt-5 text-lg font-bold text-[#172B3A]">
+              <h3 className="font-editorial mt-5 text-lg font-bold text-white">
                 Gemini AI understanding
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#667085]">
+              <p className="mt-2 text-sm leading-relaxed text-slate-300">
                 Gemini extracts visible evidence, flags uncertain observations
                 when images or audio are unclear, translates spoken complaints
                 for citizen review, and produces Zod-validated JSON records.
@@ -142,15 +142,15 @@ export function FeaturesAndCategoriesSections() {
                 <Reveal
                   key={feat.title}
                   delayMs={idx * 50}
-                  className="rounded-lg border border-[#E5ECE8] bg-white p-6 transition-colors hover:border-[#C3DBD0]"
+                  className="glass-surface glass-interactive rounded-2xl p-6"
                 >
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded border border-[#DCE5DF] bg-[#F8FAF7] text-[#145C46]">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-teal-300">
                     <Icon className="h-4 w-4" />
                   </span>
-                  <h3 className="mt-4 text-base font-bold text-[#172B3A]">
+                  <h3 className="mt-4 text-base font-bold text-white">
                     {feat.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#667085]">
+                  <p className="mt-2 text-sm leading-relaxed text-slate-300">
                     {feat.description}
                   </p>
                 </Reveal>
@@ -161,10 +161,10 @@ export function FeaturesAndCategoriesSections() {
       </section>
 
       {/* Issue Categories Section */}
-      <section className="border-b border-[#DCE5DF] bg-[#F8FAF7] py-20 sm:py-24">
+      <section className="relative border-b border-white/10 py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal className="max-w-2xl">
-            <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#172B3A] sm:text-3xl">
+            <h2 className="font-editorial text-2xl font-bold tracking-tight text-white sm:text-3xl">
               Built around the everyday infrastructure cities maintain.
             </h2>
           </Reveal>
@@ -176,24 +176,24 @@ export function FeaturesAndCategoriesSections() {
                 <Reveal
                   key={cat.name}
                   delayMs={idx * 45}
-                  className="group overflow-hidden rounded-lg border border-[#DCE5DF] bg-white transition-shadow duration-200 hover:shadow-md"
+                  className="glass-surface glass-interactive group overflow-hidden rounded-2xl"
                 >
-                  <div className="h-48 w-full overflow-hidden border-b border-[#E5ECE8] bg-[#172B3A]">
+                  <div className="h-48 w-full overflow-hidden border-b border-white/10 bg-slate-950/60">
                     <img
                       src={cat.image}
                       alt={cat.name}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-100"
                     />
                   </div>
                   <div className="p-5">
                     <div className="flex items-center gap-2">
-                      <Icon className="h-4 w-4 text-[#145C46]" />
-                      <h3 className="text-base font-bold text-[#172B3A]">
+                      <Icon className="h-4 w-4 text-teal-300" />
+                      <h3 className="text-base font-bold text-white">
                         {cat.name}
                       </h3>
                     </div>
-                    <p className="mt-1.5 text-sm text-[#667085]">
+                    <p className="mt-1.5 text-sm text-slate-300">
                       {cat.subtitle}
                     </p>
                   </div>

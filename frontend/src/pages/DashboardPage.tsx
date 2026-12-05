@@ -336,15 +336,15 @@ export function DashboardPage() {
             </div>
           </Card>
 
-          <Card className="flex flex-col justify-between bg-slate-900 text-white border-slate-800">
+          <Card className="flex flex-col justify-between border-teal-400/25 border-t-teal-200/40 bg-teal-500/10 text-white">
             <div className="p-5">
-              <div className="flex items-center gap-2 text-teal-400">
+              <div className="flex items-center gap-2 text-teal-300">
                 <Bot className="h-5 w-5" />
                 <span className="text-xs font-semibold tracking-wide uppercase">
                   CivicLens Copilot
                 </span>
               </div>
-              <h3 className="mt-2 text-base font-semibold">
+              <h3 className="mt-2 text-base font-semibold text-white">
                 Ask Live Operational Questions
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-slate-300">
@@ -352,10 +352,10 @@ export function DashboardPage() {
                 generate today&apos;s civic operations briefing.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2 border-t border-slate-800 px-5 py-3.5">
+            <div className="flex flex-wrap gap-2 border-t border-white/10 px-5 py-3.5">
               <Link
                 to="/assistant"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-teal-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-teal-400"
+                className="btn-glass-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-white"
               >
                 <Bot className="h-3.5 w-3.5" />
                 Open Copilot
@@ -446,11 +446,13 @@ export function DashboardPage() {
                         >
                           <CartesianGrid
                             strokeDasharray="3 3"
-                            stroke="#e2e8f0"
+                            stroke="rgba(255,255,255,0.10)"
                           />
                           <XAxis
                             dataKey="category"
-                            tick={{ fontSize: 11, fill: '#475569' }}
+                            tick={{ fontSize: 11, fill: '#94a3b8' }}
+                            axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+                            tickLine={false}
                             interval={0}
                             angle={-15}
                             textAnchor="end"
@@ -458,19 +460,24 @@ export function DashboardPage() {
                           />
                           <YAxis
                             allowDecimals={false}
-                            tick={{ fontSize: 11, fill: '#475569' }}
+                            tick={{ fontSize: 11, fill: '#94a3b8' }}
+                            axisLine={false}
+                            tickLine={false}
                           />
                           <Tooltip
                             contentStyle={{
-                              borderRadius: '8px',
-                              borderColor: '#e2e8f0',
+                              backgroundColor: 'rgba(10, 16, 30, 0.92)',
+                              backdropFilter: 'blur(16px)',
+                              borderRadius: '12px',
+                              borderColor: 'rgba(255,255,255,0.16)',
+                              color: '#f1f5f9',
                               fontSize: '12px',
                             }}
                           />
                           <Bar
                             dataKey="count"
                             name="Complaints"
-                            fill="#0d9488"
+                            fill="#14b8a6"
                             radius={[6, 6, 0, 0]}
                           />
                         </BarChart>
@@ -505,15 +512,18 @@ export function DashboardPage() {
                           </Pie>
                           <Tooltip
                             contentStyle={{
-                              borderRadius: '8px',
-                              borderColor: '#e2e8f0',
+                              backgroundColor: 'rgba(10, 16, 30, 0.92)',
+                              backdropFilter: 'blur(16px)',
+                              borderRadius: '12px',
+                              borderColor: 'rgba(255,255,255,0.16)',
+                              color: '#f1f5f9',
                               fontSize: '12px',
                             }}
                           />
                           <Legend
                             verticalAlign="bottom"
                             iconSize={10}
-                            wrapperStyle={{ fontSize: '12px' }}
+                            wrapperStyle={{ fontSize: '12px', color: '#cbd5e1' }}
                           />
                         </PieChart>
                       </ResponsiveContainer>
@@ -537,32 +547,39 @@ export function DashboardPage() {
                         >
                           <CartesianGrid
                             strokeDasharray="3 3"
-                            stroke="#e2e8f0"
+                            stroke="rgba(255,255,255,0.10)"
                           />
                           <XAxis
                             type="number"
                             allowDecimals={false}
-                            tick={{ fontSize: 11, fill: '#475569' }}
+                            tick={{ fontSize: 11, fill: '#94a3b8' }}
+                            axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+                            tickLine={false}
                           />
                           <YAxis
                             type="category"
                             dataKey="department"
                             width={150}
-                            tick={{ fontSize: 11, fill: '#334155' }}
+                            tick={{ fontSize: 11, fill: '#cbd5e1' }}
+                            axisLine={false}
+                            tickLine={false}
                           />
                           <Tooltip
                             contentStyle={{
-                              borderRadius: '8px',
-                              borderColor: '#e2e8f0',
+                              backgroundColor: 'rgba(10, 16, 30, 0.92)',
+                              backdropFilter: 'blur(16px)',
+                              borderRadius: '12px',
+                              borderColor: 'rgba(255,255,255,0.16)',
+                              color: '#f1f5f9',
                               fontSize: '12px',
                             }}
                           />
-                          <Legend wrapperStyle={{ fontSize: '12px' }} />
+                          <Legend wrapperStyle={{ fontSize: '12px', color: '#cbd5e1' }} />
                           <Bar
                             dataKey="pending"
                             name="Pending"
                             stackId="dept"
-                            fill="#0f172a"
+                            fill="#38bdf8"
                           />
                           <Bar
                             dataKey="resolved"
@@ -589,20 +606,27 @@ export function DashboardPage() {
                         >
                           <CartesianGrid
                             strokeDasharray="3 3"
-                            stroke="#e2e8f0"
+                            stroke="rgba(255,255,255,0.10)"
                           />
                           <XAxis
                             dataKey="status"
-                            tick={{ fontSize: 11, fill: '#475569' }}
+                            tick={{ fontSize: 11, fill: '#94a3b8' }}
+                            axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+                            tickLine={false}
                           />
                           <YAxis
                             allowDecimals={false}
-                            tick={{ fontSize: 11, fill: '#475569' }}
+                            tick={{ fontSize: 11, fill: '#94a3b8' }}
+                            axisLine={false}
+                            tickLine={false}
                           />
                           <Tooltip
                             contentStyle={{
-                              borderRadius: '8px',
-                              borderColor: '#e2e8f0',
+                              backgroundColor: 'rgba(10, 16, 30, 0.92)',
+                              backdropFilter: 'blur(16px)',
+                              borderRadius: '12px',
+                              borderColor: 'rgba(255,255,255,0.16)',
+                              color: '#f1f5f9',
                               fontSize: '12px',
                             }}
                           />

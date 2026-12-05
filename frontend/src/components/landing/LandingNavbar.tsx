@@ -20,16 +20,37 @@ export function CivicLogoMark() {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className="shrink-0"
+      className="shrink-0 drop-shadow-[0_0_12px_rgba(20,184,166,0.45)]"
     >
-      <rect width="32" height="32" rx="6" fill="#145C46" />
+      <rect width="32" height="32" rx="8" fill="url(#civicLogoGrad)" />
+      <rect
+        x="0.5"
+        y="0.5"
+        width="31"
+        height="31"
+        rx="7.5"
+        stroke="rgba(255,255,255,0.28)"
+      />
       <path
         d="M16 7C12.134 7 9 10.05 9 13.812C9 18.75 16 25 16 25C16 25 23 18.75 23 13.812C23 10.05 19.866 7 16 7Z"
-        stroke="#F8FAF7"
+        stroke="#ECFDF5"
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      <circle cx="16" cy="13.5" r="2.6" fill="#DCEDE5" />
+      <circle cx="16" cy="13.5" r="2.6" fill="#99F6E4" />
+      <defs>
+        <linearGradient
+          id="civicLogoGrad"
+          x1="0"
+          y1="0"
+          x2="32"
+          y2="32"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#14B8A6" />
+          <stop offset="1" stopColor="#0F766E" />
+        </linearGradient>
+      </defs>
     </svg>
   );
 }
@@ -48,16 +69,16 @@ export function LandingNavbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#DCE5DF] bg-[#F8FAF7]/95 backdrop-blur-xs">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#060a13]/70 backdrop-blur-xl shadow-[0_10px_30px_rgba(2,6,23,0.5)]">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
         {/* Left: Wordmark + Logo */}
         <Link
           to="/"
-          className="flex items-center gap-2.5 focus:outline-none"
+          className="group flex items-center gap-2.5 focus:outline-none"
           aria-label="CivicLens AI home"
         >
           <CivicLogoMark />
-          <span className="font-editorial text-lg font-bold tracking-tight text-[#172B3A]">
+          <span className="font-editorial text-lg font-bold tracking-tight text-white transition-colors group-hover:text-teal-300">
             CivicLens AI
           </span>
         </Link>
@@ -71,7 +92,7 @@ export function LandingNavbar() {
             <a
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-[#667085] transition-colors hover:text-[#172B3A]"
+              className="text-sm font-medium text-slate-300 transition-all duration-200 hover:-translate-y-0.5 hover:text-teal-300"
             >
               {item.label}
             </a>
@@ -84,14 +105,14 @@ export function LandingNavbar() {
             <>
               <Link
                 to={dashboardPath}
-                className="rounded-md px-3.5 py-2 text-sm font-semibold text-[#172B3A] transition-colors hover:bg-[#DCEDE5]/60"
+                className="btn-glass-secondary rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-100"
               >
                 {user.role === 'ADMIN' ? 'Admin Portal' : 'My Dashboard'}
               </Link>
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="inline-flex items-center gap-1 rounded-md px-2.5 py-2 text-xs font-semibold text-[#667085] hover:bg-white hover:text-[#172B3A]"
+                className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Sign out</span>
@@ -100,14 +121,14 @@ export function LandingNavbar() {
           ) : (
             <Link
               to="/login"
-              className="rounded-md px-3.5 py-2 text-sm font-semibold text-[#172B3A] transition-colors hover:bg-[#DCEDE5]/60"
+              className="btn-glass-secondary rounded-xl px-4 py-2 text-sm font-semibold text-slate-100"
             >
               Sign in
             </Link>
           )}
           <Link
             to="/report"
-            className="rounded-md bg-[#145C46] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#104A38]"
+            className="btn-glass-primary rounded-xl px-4 py-2 text-sm font-semibold text-white"
           >
             Report an issue
           </Link>
@@ -117,7 +138,7 @@ export function LandingNavbar() {
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="inline-flex items-center justify-center rounded-md border border-[#DCE5DF] bg-white p-2 text-[#172B3A] hover:bg-[#DCEDE5]/40 lg:hidden"
+          className="btn-glass-secondary inline-flex items-center justify-center rounded-xl p-2 text-slate-100 lg:hidden"
           aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={mobileOpen}
         >
@@ -127,33 +148,33 @@ export function LandingNavbar() {
 
       {/* Mobile Dropdown */}
       {mobileOpen ? (
-        <div className="border-t border-[#DCE5DF] bg-[#F8FAF7] px-4 py-4 lg:hidden">
+        <div className="border-t border-white/10 bg-[#070b14]/90 px-4 py-4 backdrop-blur-2xl lg:hidden">
           <nav className="flex flex-col space-y-2">
             {LANDING_NAV_LINKS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-md px-3 py-2 text-sm font-medium text-[#172B3A] hover:bg-[#DCEDE5]/50"
+                className="rounded-xl px-3 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-teal-300"
               >
                 {item.label}
               </a>
             ))}
           </nav>
-          <div className="mt-4 flex flex-col gap-2 border-t border-[#DCE5DF] pt-4">
+          <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
             {user ? (
               <>
                 <Link
                   to={dashboardPath}
                   onClick={() => setMobileOpen(false)}
-                  className="w-full rounded-md border border-[#172B3A]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#172B3A]"
+                  className="btn-glass-secondary w-full rounded-xl px-4 py-2.5 text-center text-sm font-semibold text-white"
                 >
                   {user.role === 'ADMIN' ? 'Admin Portal' : 'My Dashboard'}
                 </Link>
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
-                  className="w-full rounded-md border border-[#DCE5DF] bg-white px-4 py-2 text-center text-sm font-medium text-[#667085]"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-center text-sm font-medium text-slate-300 hover:bg-white/10"
                 >
                   Sign out
                 </button>
@@ -162,7 +183,7 @@ export function LandingNavbar() {
               <Link
                 to="/login"
                 onClick={() => setMobileOpen(false)}
-                className="w-full rounded-md border border-[#172B3A]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#172B3A]"
+                className="btn-glass-secondary w-full rounded-xl px-4 py-2.5 text-center text-sm font-semibold text-white"
               >
                 Sign in
               </Link>
@@ -170,7 +191,7 @@ export function LandingNavbar() {
             <Link
               to="/report"
               onClick={() => setMobileOpen(false)}
-              className="w-full rounded-md bg-[#145C46] px-4 py-2.5 text-center text-sm font-semibold text-white"
+              className="btn-glass-primary w-full rounded-xl px-4 py-2.5 text-center text-sm font-semibold text-white"
             >
               Report an issue
             </Link>

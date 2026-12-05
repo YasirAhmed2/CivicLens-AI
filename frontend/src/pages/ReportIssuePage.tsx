@@ -574,7 +574,7 @@ export function ReportIssuePage() {
                     type="button"
                     disabled={analyzing}
                     onClick={runGeminiAnalysis}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="btn-glass-primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {analyzing ? (
                       <>
@@ -940,7 +940,7 @@ export function ReportIssuePage() {
                     Boolean(imageRejected) ||
                     Boolean(imageFile && aiError)
                   }
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn-glass-primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? (
                     <>

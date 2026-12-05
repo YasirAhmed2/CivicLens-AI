@@ -110,7 +110,7 @@ export function CitizenDashboardPage() {
             action={
               <Link
                 to="/report"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#145C46] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#104A38]"
+                className="btn-glass-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white"
               >
                 <FilePlus2 className="h-3.5 w-3.5" />
                 Report New Issue
