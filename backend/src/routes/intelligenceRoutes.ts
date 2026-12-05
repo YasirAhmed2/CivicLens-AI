@@ -8,6 +8,7 @@ import {
   recordAuditLog,
   type RawComplaintRow,
 } from '../db/database.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { CivicCategorySchema } from '../schemas/aiSchemas.js';
 import { buildRealRecordsIntelligenceSummary } from '../services/clusteringService.js';
 import {
@@ -26,6 +27,7 @@ import {
 import type { CivicCategory, StructuredCivicAnalysis } from '../types/civic.js';
 
 export const intelligenceRouter = Router();
+intelligenceRouter.use(requireAuth, requireAdmin);
 
 const DuplicatesRequestSchema = z.object({
   complaint_id: z.coerce.number().int().positive().optional(),

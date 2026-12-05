@@ -44,8 +44,29 @@ export function getDb(): Database.Database {
   db.pragma('foreign_keys = ON');
 
   db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      full_name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'CITIZEN' CHECK(role IN ('CITIZEN', 'ADMIN')),
+      account_status TEXT NOT NULL DEFAULT 'active' CHECK(account_status IN ('active', 'suspended')),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS user_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      remember_me INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS complaints (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
       ticket_id TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL,
       description TEXT NOT NULL,
@@ -183,6 +204,12 @@ export function getDb(): Database.Database {
   ensureColumn(db, 'complaints', 'is_duplicate', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'complaints', 'rejection_reason', 'TEXT');
   ensureColumn(db, 'complaints', 'resolved_at', 'TEXT');
+  ensureColumn(
+    db,
+    'complaints',
+    'user_id',
+    'INTEGER REFERENCES users(id) ON DELETE SET NULL',
+  );
 
   // Normalize any legacy status values cleanly
   db.exec(`
@@ -192,6 +219,10 @@ export function getDb(): Database.Database {
 
   // Indexes for fast filtering, clustering, and duplicate queries
   db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+    CREATE INDEX IF NOT EXISTS idx_sessions_token ON user_sessions(token_hash);
+    CREATE INDEX IF NOT EXISTS idx_sessions_user ON user_sessions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_complaints_user_id ON complaints(user_id);
     CREATE INDEX IF NOT EXISTS idx_complaints_category ON complaints(category);
     CREATE INDEX IF NOT EXISTS idx_complaints_status ON complaints(status);
     CREATE INDEX IF NOT EXISTS idx_complaints_priority ON complaints(priority);
@@ -213,6 +244,7 @@ export function getDb(): Database.Database {
 
 export interface RawComplaintRow {
   id: number;
+  user_id: number | null;
   ticket_id: string;
   title: string;
   description: string;
@@ -266,6 +298,7 @@ export function mapComplaintRow(row: RawComplaintRow): ComplaintRecord {
 
   return {
     id: row.id,
+    user_id: row.user_id ?? null,
     ticket_id: row.ticket_id,
     title: row.title,
     description: row.description,

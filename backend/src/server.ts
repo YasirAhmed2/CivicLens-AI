@@ -6,9 +6,15 @@ import { getDb } from './db/database.js';
 import {
   initializeDefaultSettings,
   initializeDepartmentRules,
+  seedInitialAdminFromEnv,
   seedSampleDataIfEmpty,
 } from './db/seed.js';
+import {
+  requireAuth,
+  verifySameOriginForCookies,
+} from './middleware/auth.js';
 import { aiRouter } from './routes/aiRoutes.js';
+import { authRouter } from './routes/authRoutes.js';
 import { automationRouter } from './routes/automationRoutes.js';
 import { complaintRouter } from './routes/complaintRoutes.js';
 import { dashboardRouter } from './routes/dashboardRoutes.js';
@@ -20,14 +26,16 @@ const app = express();
 app.use(
   cors({
     origin: env.corsOrigin.split(',').map((o) => o.trim()),
+    credentials: true,
   }),
 );
 app.use(express.json({ limit: '2mb' }));
+app.use(verifySameOriginForCookies);
 
 fs.mkdirSync(env.uploadDir, { recursive: true });
-app.use('/uploads', express.static(env.uploadDir));
+app.use('/uploads', requireAuth, express.static(env.uploadDir));
 
-// Initialize SQLite schema, department rules, and clearly labeled sample data
+// Initialize SQLite schema, department rules, sample data, and optional env admin
 getDb();
 initializeDefaultSettings();
 initializeDepartmentRules();
@@ -37,6 +45,7 @@ if (seededCount > 0) {
     `[Database] Seeded ${seededCount} clearly labeled sample civic complaints.`,
   );
 }
+await seedInitialAdminFromEnv();
 
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
@@ -49,6 +58,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
   });
 });
 
+app.use('/api/auth', authRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/automation', automationRouter);
 app.use('/api/complaints', complaintRouter);

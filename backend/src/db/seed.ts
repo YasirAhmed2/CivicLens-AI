@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import { env } from '../config/env.js';
 import { getDb, getSetting, setSetting } from './database.js';
 
@@ -320,4 +321,38 @@ export function clearSampleComplaints(): number {
   const db = getDb();
   const res = db.prepare('DELETE FROM complaints WHERE is_sample = 1').run();
   return res.changes;
+}
+
+export async function seedInitialAdminFromEnv(): Promise<void> {
+  const email = env.adminEmail.trim().toLowerCase();
+  const password = env.adminPassword;
+  if (!email || !password) {
+    return;
+  }
+
+  const db = getDb();
+  const existing = db
+    .prepare('SELECT id, role FROM users WHERE email = ?')
+    .get(email) as { id: number; role: string } | undefined;
+
+  if (existing) {
+    return;
+  }
+
+  if (password.length < 8) {
+    console.warn(
+      '[Auth] ADMIN_PASSWORD in environment is under 8 characters; skipping initial admin seed.',
+    );
+    return;
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO users (
+      full_name, email, password_hash, role, account_status, created_at, updated_at
+    ) VALUES (?, ?, ?, 'ADMIN', 'active', ?, ?)`,
+  ).run(env.adminName || 'CivicLens Administrator', email, passwordHash, now, now);
+
+  console.info(`[Auth] Seeded initial ADMIN account for ${email}.`);
 }

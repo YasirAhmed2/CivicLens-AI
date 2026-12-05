@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { buildDatabaseContextSummary } from '../db/database.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { handleUploadErrors, memoryUpload } from '../middleware/upload.js';
 import {
   AssistantChatSchema,
@@ -45,7 +46,7 @@ function normalizeMime(mime: string): string {
   return mime.split(';')[0].trim().toLowerCase();
 }
 
-aiRouter.get('/health', async (req: Request, res: Response) => {
+aiRouter.get('/health', requireAuth, async (req: Request, res: Response) => {
   try {
     const probe = req.query.probe === 'true';
     const health = await getAiHealthStatus(probe);
@@ -57,6 +58,7 @@ aiRouter.get('/health', async (req: Request, res: Response) => {
 
 aiRouter.post(
   '/analyze-image',
+  requireAuth,
   memoryUpload.single('image'),
   handleUploadErrors,
   async (req: Request, res: Response) => {
@@ -95,6 +97,7 @@ aiRouter.post(
 
 aiRouter.post(
   '/analyze-audio',
+  requireAuth,
   memoryUpload.single('audio'),
   handleUploadErrors,
   async (req: Request, res: Response) => {
@@ -132,6 +135,7 @@ aiRouter.post(
 
 aiRouter.post(
   '/analyze-complaint',
+  requireAuth,
   memoryUpload.fields([
     { name: 'image', maxCount: 1 },
     { name: 'audio', maxCount: 1 },
@@ -173,7 +177,11 @@ aiRouter.post(
   },
 );
 
-aiRouter.post('/intelligence-brief', async (req: Request, res: Response) => {
+aiRouter.post(
+  '/intelligence-brief',
+  requireAuth,
+  requireAdmin,
+  async (req: Request, res: Response) => {
   try {
     const includeSample = req.body?.includeSample !== false;
     const contextSummary = buildDatabaseContextSummary(includeSample);
@@ -184,7 +192,11 @@ aiRouter.post('/intelligence-brief', async (req: Request, res: Response) => {
   }
 });
 
-aiRouter.post('/assistant', async (req: Request, res: Response) => {
+aiRouter.post(
+  '/assistant',
+  requireAuth,
+  requireAdmin,
+  async (req: Request, res: Response) => {
   try {
     const parsed = AssistantChatSchema.safeParse(req.body);
     if (!parsed.success) {

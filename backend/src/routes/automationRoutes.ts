@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import {
   acknowledgeAdminNotification,
   listAdminNotifications,
@@ -10,6 +11,7 @@ import {
 } from '../services/geminiService.js';
 
 export const automationRouter = Router();
+automationRouter.use(requireAuth, requireAdmin);
 
 automationRouter.get('/notifications', (req: Request, res: Response) => {
   const includeAcknowledged = req.query.includeAcknowledged === 'true';

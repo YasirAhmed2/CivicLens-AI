@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { getDb, mapComplaintRow, type RawComplaintRow } from '../db/database.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import {
   CIVIC_CATEGORIES,
   COMPLAINT_STATUSES,
@@ -10,6 +11,7 @@ import {
 } from '../types/civic.js';
 
 export const dashboardRouter = Router();
+dashboardRouter.use(requireAuth, requireAdmin);
 
 dashboardRouter.get('/analytics', (req: Request, res: Response) => {
   const db = getDb();

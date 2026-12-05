@@ -14,6 +14,7 @@ import {
   recordStatusHistory,
   type RawComplaintRow,
 } from '../db/database.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { diskUpload, handleUploadErrors } from '../middleware/upload.js';
 import {
   ComplaintStatusSchema,
@@ -44,6 +45,7 @@ import {
 } from '../types/civic.js';
 
 export const complaintRouter = Router();
+complaintRouter.use(requireAuth);
 
 const UpdateStatusSchema = z.object({
   status: ComplaintStatusSchema,
@@ -72,12 +74,24 @@ function inferMimeFromExtension(filePath: string): string {
 
 complaintRouter.get('/stats', (req: Request, res: Response) => {
   const db = getDb();
-  const includeSample = req.query.includeSample !== 'false';
-  const where = includeSample ? '' : 'WHERE is_sample = 0';
+  const user = req.user!;
 
-  const rows = db
-    .prepare(`SELECT * FROM complaints ${where} ORDER BY created_at DESC`)
-    .all() as RawComplaintRow[];
+  let rows: RawComplaintRow[];
+  if (user.role === 'CITIZEN') {
+    rows = db
+      .prepare(
+        `SELECT * FROM complaints
+         WHERE user_id = ? AND is_sample = 0
+         ORDER BY created_at DESC`,
+      )
+      .all(user.id) as RawComplaintRow[];
+  } else {
+    const includeSample = req.query.includeSample !== 'false';
+    const where = includeSample ? '' : 'WHERE is_sample = 0';
+    rows = db
+      .prepare(`SELECT * FROM complaints ${where} ORDER BY created_at DESC`)
+      .all() as RawComplaintRow[];
+  }
 
   const complaints = rows.map(mapComplaintRow);
 
@@ -150,6 +164,8 @@ complaintRouter.get('/stats', (req: Request, res: Response) => {
 
 complaintRouter.get('/', (req: Request, res: Response) => {
   const db = getDb();
+  const user = req.user!;
+
   const search = String(req.query.search ?? '').trim().toLowerCase();
   const category = String(req.query.category ?? '').trim();
   const priority = String(req.query.priority ?? '').trim();
@@ -174,11 +190,18 @@ complaintRouter.get('/', (req: Request, res: Response) => {
   const conditions: string[] = [];
   const params: unknown[] = [];
 
-  if (origin === 'real') {
+  if (user.role === 'CITIZEN') {
+    conditions.push('user_id = ?');
+    params.push(user.id);
     conditions.push('is_sample = 0');
-  } else if (origin === 'sample') {
-    conditions.push('is_sample = 1');
+  } else {
+    if (origin === 'real') {
+      conditions.push('is_sample = 0');
+    } else if (origin === 'sample') {
+      conditions.push('is_sample = 1');
+    }
   }
+
   if (category && category !== 'All') {
     conditions.push('category = ?');
     params.push(category);
@@ -229,8 +252,12 @@ complaintRouter.get('/', (req: Request, res: Response) => {
     )
     .all(...params, pageSize, offset) as RawComplaintRow[];
 
+  const mapped = rows.map(mapComplaintRow).map((c) =>
+    user.role === 'CITIZEN' ? { ...c, internal_notes: '' } : c,
+  );
+
   res.json({
-    complaints: rows.map(mapComplaintRow),
+    complaints: mapped,
     pagination: {
       total,
       page,
@@ -242,6 +269,7 @@ complaintRouter.get('/', (req: Request, res: Response) => {
 
 complaintRouter.get('/:id', (req: Request, res: Response) => {
   const db = getDb();
+  const user = req.user!;
   const idParam = String(req.params.id);
   const row = (/^\d+$/.test(idParam)
     ? db.prepare('SELECT * FROM complaints WHERE id = ?').get(Number(idParam))
@@ -254,11 +282,33 @@ complaintRouter.get('/:id', (req: Request, res: Response) => {
     return;
   }
 
+  if (user.role === 'CITIZEN') {
+    if (row.is_sample === 1 || row.user_id !== user.id) {
+      res.status(403).json({
+        error: 'Access forbidden. You can only inspect your own complaints.',
+        code: 'FORBIDDEN_OWNERSHIP',
+      });
+      return;
+    }
+  }
+
   const mapped = mapComplaintRow(row);
   const routingRecommendation = recommendDepartmentForComplaint({
     category: mapped.category,
     description: mapped.description,
   });
+
+  if (user.role === 'CITIZEN') {
+    res.json({
+      complaint: { ...mapped, internal_notes: '' },
+      evidence: listComplaintEvidence(mapped.id),
+      duplicate_candidates: [],
+      routing_recommendation: routingRecommendation,
+      status_history: listStatusHistory(mapped.id),
+      audit_logs: [],
+    });
+    return;
+  }
 
   res.json({
     complaint: mapped,
@@ -278,6 +328,7 @@ complaintRouter.post(
   ]),
   handleUploadErrors,
   async (req: Request, res: Response) => {
+    const user = req.user!;
     const files = req.files as
       | Record<string, Express.Multer.File[]>
       | undefined;
@@ -334,7 +385,11 @@ complaintRouter.post(
 
     const aiRecommendedDept =
       data.ai_analysis?.department ?? routingRec.recommended_department;
-    const department = data.department ?? aiRecommendedDept;
+    // Citizens cannot officially assign departments; store provisional/recommended until admin confirms
+    const department =
+      user.role === 'ADMIN'
+        ? (data.department ?? aiRecommendedDept)
+        : aiRecommendedDept;
 
     const priorityAssessment = evaluateIntelligentPriority({
       title: data.title,
@@ -349,9 +404,11 @@ complaintRouter.post(
     });
 
     const priority =
-      data.priority ??
-      data.ai_analysis?.severity ??
-      priorityAssessment.priority_level;
+      user.role === 'ADMIN'
+        ? (data.priority ??
+          data.ai_analysis?.severity ??
+          priorityAssessment.priority_level)
+        : (data.ai_analysis?.severity ?? priorityAssessment.priority_level);
 
     const aiStatus = data.ai_analysis
       ? data.ai_analysis.requires_human_review
@@ -366,14 +423,15 @@ complaintRouter.post(
     const result = db
       .prepare(
         `INSERT INTO complaints (
-          ticket_id, title, description, category, priority, department, status,
+          user_id, ticket_id, title, description, category, priority, department, status,
           location, latitude, longitude, image_path, audio_path,
           ai_status, ai_analysis_json, ai_recommended_department, ai_decision_status,
           priority_explanation, priority_supporting_evidence_json, recommended_action,
           internal_notes, is_sample, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, 'Submitted', ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, '', 0, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Submitted', ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, '', 0, ?, ?)`,
       )
       .run(
+        user.id,
         ticketId,
         data.title,
         data.description,
@@ -438,15 +496,15 @@ complaintRouter.post(
       complaintId,
       fromStatus: null,
       toStatus: 'Submitted',
-      changedBy: 'Citizen Portal',
+      changedBy: `${user.full_name} (${user.role})`,
       note: 'Initial complaint submission recorded.',
     });
 
     recordAuditLog({
       complaintId,
       actionType: 'COMPLAINT_CREATED',
-      actorType: 'citizen',
-      summary: `Citizen submitted ${ticketId} (${category}). AI recommended department "${aiRecommendedDept}" and priority ${priorityAssessment.priority_level}.`,
+      actorType: user.role === 'ADMIN' ? 'admin' : 'citizen',
+      summary: `${user.full_name} submitted ${ticketId} (${category}). AI recommended department "${aiRecommendedDept}" and priority ${priorityAssessment.priority_level}.`,
     });
 
     let duplicateScan = { matches: [] as unknown[], threshold: 0.75 };
@@ -480,99 +538,105 @@ complaintRouter.post(
 
     res.status(201).json({
       complaint: mapComplaintRow(created),
-      duplicate_candidates: duplicateScan.matches,
+      duplicate_candidates:
+        user.role === 'ADMIN' ? duplicateScan.matches : [],
     });
   },
 );
 
-complaintRouter.patch('/:id/status', (req: Request, res: Response) => {
-  const db = getDb();
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    res.status(400).json({ error: 'Invalid complaint ID.' });
-    return;
-  }
+complaintRouter.patch(
+  '/:id/status',
+  requireAdmin,
+  (req: Request, res: Response) => {
+    const db = getDb();
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid complaint ID.' });
+      return;
+    }
 
-  const existing = db
-    .prepare('SELECT * FROM complaints WHERE id = ?')
-    .get(id) as RawComplaintRow | undefined;
+    const existing = db
+      .prepare('SELECT * FROM complaints WHERE id = ?')
+      .get(id) as RawComplaintRow | undefined;
 
-  if (!existing) {
-    res.status(404).json({ error: 'Complaint not found.' });
-    return;
-  }
+    if (!existing) {
+      res.status(404).json({ error: 'Complaint not found.' });
+      return;
+    }
 
-  const parsed = UpdateStatusSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({
-      error: 'Invalid status payload.',
-      issues: parsed.error.issues,
+    const parsed = UpdateStatusSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'Invalid status payload.',
+        issues: parsed.error.issues,
+      });
+      return;
+    }
+
+    const { status: nextStatus, reason, note, changed_by } = parsed.data;
+    const effectiveReason = (reason || note || '').trim();
+
+    if (nextStatus === 'Rejected' && effectiveReason.length < 3) {
+      res.status(400).json({
+        error:
+          'An administrator reason (at least 3 characters) is required when marking a complaint as Rejected.',
+      });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const resolvedAt =
+      nextStatus === 'Resolved' ? (existing.resolved_at ?? now) : null;
+    const rejectionReason =
+      nextStatus === 'Rejected' ? effectiveReason : null;
+    const actor = changed_by?.trim() || req.user!.full_name;
+
+    db.prepare(
+      `UPDATE complaints
+       SET status = ?, resolved_at = ?, rejection_reason = ?, updated_at = ?
+       WHERE id = ?`,
+    ).run(nextStatus, resolvedAt, rejectionReason, now, id);
+
+    recordStatusHistory({
+      complaintId: id,
+      fromStatus: existing.status,
+      toStatus: nextStatus,
+      changedBy: actor,
+      note:
+        effectiveReason ||
+        `Status transitioned from ${existing.status} to ${nextStatus}.`,
     });
-    return;
-  }
 
-  const { status: nextStatus, reason, note, changed_by } = parsed.data;
-  const effectiveReason = (reason || note || '').trim();
-
-  if (nextStatus === 'Rejected' && effectiveReason.length < 3) {
-    res.status(400).json({
-      error:
-        'An administrator reason (at least 3 characters) is required when marking a complaint as Rejected.',
+    recordAuditLog({
+      complaintId: id,
+      actionType: 'STATUS_WORKFLOW_CHANGE',
+      actorType: 'admin',
+      summary: `${actor} updated status: ${existing.status} -> ${nextStatus}${
+        effectiveReason ? ` (${effectiveReason})` : ''
+      }.`,
+      details: {
+        from_status: existing.status,
+        to_status: nextStatus,
+        changed_by: actor,
+        reason: effectiveReason || null,
+      },
     });
-    return;
-  }
 
-  const now = new Date().toISOString();
-  const resolvedAt =
-    nextStatus === 'Resolved' ? (existing.resolved_at ?? now) : null;
-  const rejectionReason =
-    nextStatus === 'Rejected' ? effectiveReason : null;
-  const actor = changed_by?.trim() || 'Municipal Administrator';
+    const updated = db
+      .prepare('SELECT * FROM complaints WHERE id = ?')
+      .get(id) as RawComplaintRow;
 
-  db.prepare(
-    `UPDATE complaints
-     SET status = ?, resolved_at = ?, rejection_reason = ?, updated_at = ?
-     WHERE id = ?`,
-  ).run(nextStatus, resolvedAt, rejectionReason, now, id);
-
-  recordStatusHistory({
-    complaintId: id,
-    fromStatus: existing.status,
-    toStatus: nextStatus,
-    changedBy: actor,
-    note:
-      effectiveReason ||
-      `Status transitioned from ${existing.status} to ${nextStatus}.`,
-  });
-
-  recordAuditLog({
-    complaintId: id,
-    actionType: 'STATUS_WORKFLOW_CHANGE',
-    actorType: 'admin',
-    summary: `${actor} updated status: ${existing.status} -> ${nextStatus}${
-      effectiveReason ? ` (${effectiveReason})` : ''
-    }.`,
-    details: {
-      from_status: existing.status,
-      to_status: nextStatus,
-      changed_by: actor,
-      reason: effectiveReason || null,
-    },
-  });
-
-  const updated = db
-    .prepare('SELECT * FROM complaints WHERE id = ?')
-    .get(id) as RawComplaintRow;
-
-  res.json({
-    complaint: mapComplaintRow(updated),
-    status_history: listStatusHistory(id),
-    audit_logs: listAuditLogs(id),
-  });
-});
+    res.json({
+      complaint: mapComplaintRow(updated),
+      status_history: listStatusHistory(id),
+      audit_logs: listAuditLogs(id),
+    });
+  },
+);
 
 complaintRouter.patch('/:id', (req: Request, res: Response) => {
   const db = getDb();
+  const user = req.user!;
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     res.status(400).json({ error: 'Invalid complaint ID.' });
@@ -586,6 +650,46 @@ complaintRouter.patch('/:id', (req: Request, res: Response) => {
   if (!existing) {
     res.status(404).json({ error: 'Complaint not found.' });
     return;
+  }
+
+  if (user.role === 'CITIZEN') {
+    if (existing.is_sample === 1 || existing.user_id !== user.id) {
+      res.status(403).json({
+        error: 'Access forbidden. You can only edit your own complaints.',
+        code: 'FORBIDDEN_OWNERSHIP',
+      });
+      return;
+    }
+
+    const forbiddenAdminKeys = [
+      'department',
+      'status',
+      'priority',
+      'internal_notes',
+      'category',
+      'role',
+      'user_id',
+    ];
+    for (const key of forbiddenAdminKeys) {
+      if (req.body && req.body[key] !== undefined) {
+        res.status(403).json({
+          error: `Citizens are not authorized to modify administrative field "${key}".`,
+          code: 'FORBIDDEN_FIELD',
+        });
+        return;
+      }
+    }
+
+    if (
+      existing.status !== 'Submitted' &&
+      existing.status !== 'Under Review'
+    ) {
+      res.status(409).json({
+        error: `Complaint details cannot be edited once status is "${existing.status}".`,
+        code: 'EDIT_LOCKED',
+      });
+      return;
+    }
   }
 
   const parsed = UpdateComplaintSchema.safeParse(req.body);
@@ -599,6 +703,36 @@ complaintRouter.patch('/:id', (req: Request, res: Response) => {
 
   const u = parsed.data;
   const now = new Date().toISOString();
+
+  if (user.role === 'CITIZEN') {
+    db.prepare(
+      `UPDATE complaints
+       SET title = ?, description = ?, location = ?, updated_at = ?
+       WHERE id = ?`,
+    ).run(
+      u.title ?? existing.title,
+      u.description ?? existing.description,
+      u.location ?? existing.location,
+      now,
+      id,
+    );
+
+    recordAuditLog({
+      complaintId: id,
+      actionType: 'CITIZEN_EDIT',
+      actorType: 'citizen',
+      summary: `Citizen ${user.full_name} updated complaint details.`,
+    });
+
+    const updated = db
+      .prepare('SELECT * FROM complaints WHERE id = ?')
+      .get(id) as RawComplaintRow;
+    res.json({
+      complaint: { ...mapComplaintRow(updated), internal_notes: '' },
+      status_history: listStatusHistory(id),
+    });
+    return;
+  }
 
   const nextStatus = u.status ?? existing.status;
   const nextPriority = u.priority ?? existing.priority;
@@ -614,12 +748,13 @@ complaintRouter.patch('/:id', (req: Request, res: Response) => {
 
   db.prepare(
     `UPDATE complaints
-     SET title = ?, description = ?, category = ?, priority = ?,
+     SET title = ?, description = ?, location = ?, category = ?, priority = ?,
          department = ?, status = ?, resolved_at = ?, ai_decision_status = ?, internal_notes = ?, updated_at = ?
      WHERE id = ?`,
   ).run(
     u.title ?? existing.title,
     u.description ?? existing.description,
+    u.location ?? existing.location,
     u.category ?? existing.category,
     nextPriority,
     nextDepartment,
@@ -636,7 +771,7 @@ complaintRouter.patch('/:id', (req: Request, res: Response) => {
       complaintId: id,
       fromStatus: existing.status,
       toStatus: nextStatus,
-      changedBy: 'Municipal Administrator',
+      changedBy: user.full_name,
       note: u.internal_notes ? 'Status updated with notes.' : 'Status updated.',
     });
   }
@@ -650,7 +785,7 @@ complaintRouter.patch('/:id', (req: Request, res: Response) => {
       complaintId: id,
       actionType: 'ADMIN_TRIAGE_UPDATE',
       actorType: 'admin',
-      summary: `Administrator updated ticket: Status=${nextStatus}, Priority=${nextPriority}, Department=${nextDepartment}.`,
+      summary: `${user.full_name} updated ticket: Status=${nextStatus}, Priority=${nextPriority}, Department=${nextDepartment}.`,
       details: {
         previous: {
           status: existing.status,
@@ -677,148 +812,156 @@ complaintRouter.patch('/:id', (req: Request, res: Response) => {
   });
 });
 
-complaintRouter.post('/:id/reanalyze', async (req: Request, res: Response) => {
-  const db = getDb();
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    res.status(400).json({ error: 'Invalid complaint ID.' });
-    return;
-  }
-
-  const row = db
-    .prepare('SELECT * FROM complaints WHERE id = ?')
-    .get(id) as RawComplaintRow | undefined;
-
-  if (!row) {
-    res.status(404).json({ error: 'Complaint not found.' });
-    return;
-  }
-
-  try {
-    let imageFile: { buffer: Buffer; mimeType: string } | null = null;
-    let audioFile: { buffer: Buffer; mimeType: string } | null = null;
-
-    if (row.image_path) {
-      const fullPath = path.join(env.uploadDir, path.basename(row.image_path));
-      if (fs.existsSync(fullPath)) {
-        imageFile = {
-          buffer: fs.readFileSync(fullPath),
-          mimeType: inferMimeFromExtension(fullPath),
-        };
-      }
-    }
-
-    if (row.audio_path) {
-      const fullPath = path.join(env.uploadDir, path.basename(row.audio_path));
-      if (fs.existsSync(fullPath)) {
-        audioFile = {
-          buffer: fs.readFileSync(fullPath),
-          mimeType: inferMimeFromExtension(fullPath),
-        };
-      }
-    }
-
-    const analysis = await analyzeFullComplaint({
-      imageFile,
-      audioFile,
-      description: row.description,
-      location: row.location,
-      categoryHint: row.category as CivicCategory,
-    });
-
-    const routingRec = recommendDepartmentForComplaint({
-      category: analysis.category,
-      description: row.description,
-    });
-
-    const relatedCount = countRelatedLinks(id);
-    const priorityEval = evaluateIntelligentPriority({
-      complaintId: id,
-      title: row.title,
-      description: row.description,
-      category: analysis.category,
-      location: row.location,
-      relatedReportsCount: relatedCount,
-      aiAnalysis: analysis,
-      persist: false,
-    });
-
-    const aiStatus = analysis.requires_human_review
-      ? 'pending_review'
-      : 'analyzed';
-    const now = new Date().toISOString();
-
-    db.prepare(
-      `UPDATE complaints
-       SET ai_status = ?, ai_analysis_json = ?,
-           ai_recommended_department = ?,
-           priority_explanation = ?,
-           priority_supporting_evidence_json = ?,
-           recommended_action = ?,
-           updated_at = ?
-       WHERE id = ?`,
-    ).run(
-      aiStatus,
-      JSON.stringify(analysis),
-      analysis.department ?? routingRec.recommended_department,
-      priorityEval.explanation,
-      JSON.stringify(priorityEval.supporting_evidence),
-      priorityEval.recommended_next_action,
-      now,
-      id,
-    );
-
-    recordAuditLog({
-      complaintId: id,
-      actionType: 'GEMINI_REANALYSIS',
-      actorType: 'ai',
-      summary: `Re-ran Gemini triage (${analysis.model_used}): suggested ${analysis.category}, provisional ${priorityEval.priority_level}.`,
-    });
-
-    const updated = db
-      .prepare('SELECT * FROM complaints WHERE id = ?')
-      .get(id) as RawComplaintRow;
-
-    res.json({
-      complaint: mapComplaintRow(updated),
-      audit_logs: listAuditLogs(id),
-    });
-  } catch (err) {
-    if (err instanceof GeminiServiceError) {
-      res.status(err.statusCode).json({ error: err.message, code: err.code });
+complaintRouter.post(
+  '/:id/reanalyze',
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    const db = getDb();
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid complaint ID.' });
       return;
     }
-    const msg = err instanceof Error ? err.message : 'Re-analysis failed';
-    res.status(500).json({ error: msg });
-  }
-});
 
-complaintRouter.delete('/:id', (req: Request, res: Response) => {
-  const db = getDb();
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    res.status(400).json({ error: 'Invalid complaint ID.' });
-    return;
-  }
+    const row = db
+      .prepare('SELECT * FROM complaints WHERE id = ?')
+      .get(id) as RawComplaintRow | undefined;
 
-  const row = db
-    .prepare('SELECT image_path, audio_path FROM complaints WHERE id = ?')
-    .get(id) as { image_path: string | null; audio_path: string | null } | undefined;
+    if (!row) {
+      res.status(404).json({ error: 'Complaint not found.' });
+      return;
+    }
 
-  if (!row) {
-    res.status(404).json({ error: 'Complaint not found.' });
-    return;
-  }
+    try {
+      let imageFile: { buffer: Buffer; mimeType: string } | null = null;
+      let audioFile: { buffer: Buffer; mimeType: string } | null = null;
 
-  for (const fileRef of [row.image_path, row.audio_path]) {
-    if (fileRef) {
-      const full = path.join(env.uploadDir, path.basename(fileRef));
-      if (fs.existsSync(full)) {
-        fs.unlinkSync(full);
+      if (row.image_path) {
+        const fullPath = path.join(env.uploadDir, path.basename(row.image_path));
+        if (fs.existsSync(fullPath)) {
+          imageFile = {
+            buffer: fs.readFileSync(fullPath),
+            mimeType: inferMimeFromExtension(fullPath),
+          };
+        }
+      }
+
+      if (row.audio_path) {
+        const fullPath = path.join(env.uploadDir, path.basename(row.audio_path));
+        if (fs.existsSync(fullPath)) {
+          audioFile = {
+            buffer: fs.readFileSync(fullPath),
+            mimeType: inferMimeFromExtension(fullPath),
+          };
+        }
+      }
+
+      const analysis = await analyzeFullComplaint({
+        imageFile,
+        audioFile,
+        description: row.description,
+        location: row.location,
+        categoryHint: row.category as CivicCategory,
+      });
+
+      const routingRec = recommendDepartmentForComplaint({
+        category: analysis.category,
+        description: row.description,
+      });
+
+      const relatedCount = countRelatedLinks(id);
+      const priorityEval = evaluateIntelligentPriority({
+        complaintId: id,
+        title: row.title,
+        description: row.description,
+        category: analysis.category,
+        location: row.location,
+        relatedReportsCount: relatedCount,
+        aiAnalysis: analysis,
+        persist: false,
+      });
+
+      const aiStatus = analysis.requires_human_review
+        ? 'pending_review'
+        : 'analyzed';
+      const now = new Date().toISOString();
+
+      db.prepare(
+        `UPDATE complaints
+         SET ai_status = ?, ai_analysis_json = ?,
+             ai_recommended_department = ?,
+             priority_explanation = ?,
+             priority_supporting_evidence_json = ?,
+             recommended_action = ?,
+             updated_at = ?
+         WHERE id = ?`,
+      ).run(
+        aiStatus,
+        JSON.stringify(analysis),
+        analysis.department ?? routingRec.recommended_department,
+        priorityEval.explanation,
+        JSON.stringify(priorityEval.supporting_evidence),
+        priorityEval.recommended_next_action,
+        now,
+        id,
+      );
+
+      recordAuditLog({
+        complaintId: id,
+        actionType: 'GEMINI_REANALYSIS',
+        actorType: 'ai',
+        summary: `Re-ran Gemini triage (${analysis.model_used}): suggested ${analysis.category}, provisional ${priorityEval.priority_level}.`,
+      });
+
+      const updated = db
+        .prepare('SELECT * FROM complaints WHERE id = ?')
+        .get(id) as RawComplaintRow;
+
+      res.json({
+        complaint: mapComplaintRow(updated),
+        audit_logs: listAuditLogs(id),
+      });
+    } catch (err) {
+      if (err instanceof GeminiServiceError) {
+        res.status(err.statusCode).json({ error: err.message, code: err.code });
+        return;
+      }
+      const msg = err instanceof Error ? err.message : 'Re-analysis failed';
+      res.status(500).json({ error: msg });
+    }
+  },
+);
+
+complaintRouter.delete(
+  '/:id',
+  requireAdmin,
+  (req: Request, res: Response) => {
+    const db = getDb();
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid complaint ID.' });
+      return;
+    }
+
+    const row = db
+      .prepare('SELECT image_path, audio_path FROM complaints WHERE id = ?')
+      .get(id) as { image_path: string | null; audio_path: string | null } | undefined;
+
+    if (!row) {
+      res.status(404).json({ error: 'Complaint not found.' });
+      return;
+    }
+
+    for (const fileRef of [row.image_path, row.audio_path]) {
+      if (fileRef) {
+        const full = path.join(env.uploadDir, path.basename(fileRef));
+        if (fs.existsSync(full)) {
+          fs.unlinkSync(full);
+        }
       }
     }
-  }
 
-  db.prepare('DELETE FROM complaints WHERE id = ?').run(id);
-  res.json({ deleted: true });
-});
+    db.prepare('DELETE FROM complaints WHERE id = ?').run(id);
+    res.json({ deleted: true });
+  },
+);

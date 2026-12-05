@@ -112,6 +112,7 @@ export const CreateComplaintSchema = z.object({
 export const UpdateComplaintSchema = z.object({
   title: z.string().trim().min(3).max(180).optional(),
   description: z.string().trim().min(5).max(4000).optional(),
+  location: z.string().trim().min(3).max(300).optional(),
   category: CivicCategorySchema.optional(),
   priority: SeverityLevelSchema.optional(),
   department: DepartmentSchema.optional(),

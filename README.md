@@ -36,6 +36,12 @@ Initialized automatically in `backend/src/db/database.ts` with foreign keys, tim
 
 ## API Endpoints
 
+### Authentication & Role-Based Access Control
+- `POST /api/auth/register` — Public citizen registration (`role = 'CITIZEN'` enforced server-side, bcryptjs hashing, HTTP-only session cookie)
+- `POST /api/auth/login` — Rate-limited credential login with optional `remember_me`
+- `POST /api/auth/logout` — Revokes SQLite session and clears HTTP-only cookie
+- `GET /api/auth/me` — Returns authenticated user identity (`CITIZEN` or `ADMIN`)
+
 ### AI Endpoints
 - `GET /api/ai/health` (`?probe=true` optional)
 - `POST /api/ai/analyze-image`
@@ -92,6 +98,13 @@ Set your Gemini API key and models in `backend/.env`:
 ```env
 PORT=4000
 CORS_ORIGIN=http://localhost:5173
+# Authentication & Admin Provisioning
+SESSION_TTL_HOURS=24
+SESSION_REMEMBER_DAYS=30
+ADMIN_NAME=CivicLens Administrator
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+
 GEMINI_API_KEY=your_real_gemini_api_key_here
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_EMBEDDING_MODEL=gemini-embedding-001
@@ -101,7 +114,16 @@ AI_TIMEOUT_MS=45000
 MAX_FILE_SIZE_MB=10
 ```
 
-### 3. Run Development Servers
+### 3. Provision an Administrator Account (Optional CLI)
+
+You can seed the first `ADMIN` via `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env`, or create additional administrators via CLI:
+
+```bash
+cd backend
+npm run create-admin -- --email admin@city.gov --name "City Admin" --password "StrongPassword123"
+```
+
+### 4. Run Development Servers
 
 Terminal 1 (Backend):
 ```bash

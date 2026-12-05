@@ -6,8 +6,10 @@ import {
   clearSampleComplaints,
   insertSampleComplaints,
 } from '../db/seed.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
 export const settingsRouter = Router();
+settingsRouter.use(requireAuth, requireAdmin);
 
 const UpdateSettingsSchema = z.object({
   show_sample_data: z.boolean().optional(),
