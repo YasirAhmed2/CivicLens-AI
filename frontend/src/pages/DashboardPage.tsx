@@ -1,5 +1,6 @@
 import {
   AlertOctagon,
+  Ban,
   Bell,
   Bot,
   Check,
@@ -11,6 +12,7 @@ import {
   MapPinOff,
   RefreshCw,
   Timer,
+  Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -27,11 +29,17 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import {
+  ComplaintModerationModal,
+  type ModerationAction,
+  type ModerationTarget,
+} from '../components/admin/ComplaintModerationModal';
 import { AppLayout } from '../components/layout/AppLayout';
 import { CivicMap } from '../components/map/CivicMap';
 import { OriginBadge, PriorityBadge, StatusBadge } from '../components/ui/Badge';
 import { Card, CardHeader } from '../components/ui/Card';
 import { StatCard } from '../components/ui/StatCard';
+import { useAuth } from '../context/AuthContext';
 import { civicApi } from '../services/api';
 import type {
   AdminNotificationRecord,
@@ -88,6 +96,7 @@ function DashboardSkeleton() {
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [includeSample, setIncludeSample] = useState(true);
   const [analytics, setAnalytics] = useState<DashboardAnalyticsPayload | null>(
     null,
@@ -98,6 +107,12 @@ export function DashboardPage() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [moderationNotice, setModerationNotice] = useState<string | null>(null);
+  const [moderationModal, setModerationModal] = useState<{
+    open: boolean;
+    action: ModerationAction;
+    target: ModerationTarget | null;
+  }>({ open: false, action: 'reject', target: null });
 
   useEffect(() => {
     let active = true;
@@ -144,6 +159,19 @@ export function DashboardPage() {
     }
   };
 
+  const handleModerationSuccess = (
+    action: ModerationAction,
+    target: ModerationTarget,
+    reason: string,
+  ) => {
+    setModerationNotice(
+      action === 'delete'
+        ? `Deleted complaint ${target.ticket_id} (Reason: ${reason}).`
+        : `Marked complaint ${target.ticket_id} as Rejected (Reason: ${reason}).`,
+    );
+    void loadDashboard();
+  };
+
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
@@ -154,6 +182,21 @@ export function DashboardPage() {
       subtitle="Live civic analytics, geographic distribution, and workflow status across SQLite records"
     >
       <div className="space-y-6">
+        {moderationNotice ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span>{moderationNotice}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setModerationNotice(null)}
+              className="font-semibold text-emerald-800 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
         {/* Dataset transparency toggle bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
           <div className="flex items-center gap-2.5 text-xs text-slate-600">
@@ -677,6 +720,52 @@ export function DashboardPage() {
                         <div className="flex items-center gap-2">
                           <PriorityBadge priority={item.priority} />
                           <StatusBadge status={item.status} />
+                          {item.status !== 'Rejected' ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setModerationModal({
+                                  open: true,
+                                  action: 'reject',
+                                  target: {
+                                    id: item.id,
+                                    ticket_id: item.ticket_id,
+                                    title: item.title,
+                                    status: item.status,
+                                  },
+                                });
+                              }}
+                              title="Reject complaint with reason"
+                              className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+                            >
+                              <Ban className="h-3 w-3" />
+                              Reject
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setModerationModal({
+                                open: true,
+                                action: 'delete',
+                                target: {
+                                  id: item.id,
+                                  ticket_id: item.ticket_id,
+                                  title: item.title,
+                                  status: item.status,
+                                },
+                              });
+                            }}
+                            title="Delete complaint with reason"
+                            className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Delete
+                          </button>
                         </div>
                       </Link>
                     ))}
@@ -687,6 +776,17 @@ export function DashboardPage() {
           </>
         ) : null}
       </div>
+
+      <ComplaintModerationModal
+        open={moderationModal.open}
+        action={moderationModal.action}
+        target={moderationModal.target}
+        adminName={user?.full_name}
+        onClose={() =>
+          setModerationModal((prev) => ({ ...prev, open: false }))
+        }
+        onSuccess={handleModerationSuccess}
+      />
     </AppLayout>
   );
 }

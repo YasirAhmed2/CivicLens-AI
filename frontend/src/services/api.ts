@@ -18,6 +18,7 @@ import type {
   DepartmentRule,
   DuplicateCandidate,
   DuplicateLinkStatus,
+  ImageRejectionDetails,
   IntelligenceClusterSummary,
   IntelligentPriorityResult,
   PaginationMeta,
@@ -32,12 +33,19 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || ''
 export class ApiError extends Error {
   status: number;
   code?: string;
+  rejection?: ImageRejectionDetails;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    rejection?: ImageRejectionDetails,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.rejection = rejection;
   }
 }
 
@@ -64,12 +72,17 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     const errObj =
       payload && typeof payload === 'object'
-        ? (payload as { error?: string; code?: string })
+        ? (payload as {
+            error?: string;
+            code?: string;
+            rejection?: ImageRejectionDetails;
+          })
         : {};
     throw new ApiError(
       errObj.error || `Request failed with status ${response.status}`,
       response.status,
       errObj.code,
+      errObj.rejection,
     );
   }
 
@@ -329,9 +342,18 @@ export const civicApi = {
     return requestJson(`/api/complaints/${id}/reanalyze`, { method: 'POST' });
   },
 
-  deleteComplaint(id: number): Promise<{ deleted: boolean }> {
-    return requestJson<{ deleted: boolean }>(`/api/complaints/${id}`, {
+  deleteComplaint(
+    id: number,
+    reason?: string,
+  ): Promise<{ deleted: boolean; ticket_id?: string; reason?: string | null }> {
+    return requestJson(`/api/complaints/${id}`, {
       method: 'DELETE',
+      ...(reason
+        ? {
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason }),
+          }
+        : {}),
     });
   },
 

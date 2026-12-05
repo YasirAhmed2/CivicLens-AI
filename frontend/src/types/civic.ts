@@ -87,7 +87,18 @@ export interface AudioExtraction {
   analyzed_at?: string;
 }
 
+export interface ImageRejectionDetails {
+  is_civic_relevant: boolean;
+  detected_subject: string;
+  relevance_reason: string;
+  confidence: number;
+  model_used?: string;
+}
+
 export interface StructuredCivicAnalysis {
+  is_civic_relevant: boolean;
+  detected_subject: string;
+  relevance_reason: string;
   issue_title: string;
   category: CivicCategory;
   description: string;

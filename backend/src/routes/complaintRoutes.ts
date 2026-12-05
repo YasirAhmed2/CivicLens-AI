@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { env } from '../config/env.js';
+import { env, isGeminiConfigured } from '../config/env.js';
 import {
   generateNextTicketId,
   getDb,
@@ -28,7 +28,9 @@ import {
 } from '../services/duplicateService.js';
 import {
   analyzeFullComplaint,
+  analyzeImageEvidence,
   GeminiServiceError,
+  IrrelevantImageError,
 } from '../services/geminiService.js';
 import {
   countRelatedLinks,
@@ -320,6 +322,21 @@ complaintRouter.get('/:id', (req: Request, res: Response) => {
   });
 });
 
+function cleanupUploadedFiles(
+  imageFile?: Express.Multer.File,
+  audioFile?: Express.Multer.File,
+): void {
+  for (const f of [imageFile, audioFile]) {
+    if (f?.path && fs.existsSync(f.path)) {
+      try {
+        fs.unlinkSync(f.path);
+      } catch {
+        // Ignore cleanup lock
+      }
+    }
+  }
+}
+
 complaintRouter.post(
   '/',
   diskUpload.fields([
@@ -343,6 +360,7 @@ complaintRouter.post(
       try {
         parsedAiAnalysis = JSON.parse(req.body.ai_analysis);
       } catch {
+        cleanupUploadedFiles(imageFile, audioFile);
         res.status(400).json({ error: 'Invalid JSON in ai_analysis field.' });
         return;
       }
@@ -367,6 +385,7 @@ complaintRouter.post(
     });
 
     if (!parsed.success) {
+      cleanupUploadedFiles(imageFile, audioFile);
       res.status(400).json({
         error: 'Validation failed for complaint submission.',
         issues: parsed.error.issues,
@@ -375,6 +394,76 @@ complaintRouter.post(
     }
 
     const data = parsed.data;
+
+    // Enforce civic relevance screening on uploaded images (prevents random/irrelevant photos like a cup)
+    if (imageFile) {
+      if (data.ai_analysis && data.ai_analysis.is_civic_relevant === false) {
+        cleanupUploadedFiles(imageFile, audioFile);
+        recordAuditLog({
+          complaintId: null,
+          actionType: 'COMPLAINT_AUTO_DECLINED',
+          actorType: 'ai',
+          summary: `Auto-declined irrelevant image submission from ${user.email}: ${data.ai_analysis.detected_subject || 'Irrelevant image'}.`,
+        });
+        res.status(422).json({
+          error: `Complaint auto-declined: uploaded image is not a relevant civic issue. ${data.ai_analysis.relevance_reason || ''}`,
+          code: 'IRRELEVANT_IMAGE',
+          rejection: {
+            is_civic_relevant: false,
+            detected_subject: data.ai_analysis.detected_subject || 'Irrelevant image',
+            relevance_reason:
+              data.ai_analysis.relevance_reason ||
+              'Image does not depict a civic or public infrastructure issue.',
+            confidence: data.ai_analysis.confidence,
+            model_used: data.ai_analysis.model_used,
+          },
+        });
+        return;
+      }
+
+      if (!data.ai_analysis && isGeminiConfigured()) {
+        try {
+          const imgBuf = fs.readFileSync(imageFile.path);
+          const screened = await analyzeImageEvidence({
+            buffer: imgBuf,
+            mimeType: imageFile.mimetype.split(';')[0].trim().toLowerCase(),
+            description: data.description,
+            location: data.location,
+            categoryHint: data.category,
+          });
+          data.ai_analysis = screened;
+        } catch (err) {
+          if (err instanceof IrrelevantImageError) {
+            cleanupUploadedFiles(imageFile, audioFile);
+            recordAuditLog({
+              complaintId: null,
+              actionType: 'COMPLAINT_AUTO_DECLINED',
+              actorType: 'ai',
+              summary: `Auto-declined irrelevant image submission from ${user.email}: ${err.rejection.detected_subject}.`,
+            });
+            res.status(422).json({
+              error: err.message,
+              code: err.code,
+              rejection: err.rejection,
+            });
+            return;
+          }
+          cleanupUploadedFiles(imageFile, audioFile);
+          const statusCode =
+            err instanceof GeminiServiceError ? err.statusCode : 502;
+          const code =
+            err instanceof GeminiServiceError
+              ? err.code
+              : 'IMAGE_VERIFICATION_FAILED';
+          const message =
+            err instanceof Error
+              ? err.message
+              : 'Image relevance verification failed. Please retry before submitting.';
+          res.status(statusCode).json({ error: message, code });
+          return;
+        }
+      }
+    }
     const category: CivicCategory =
       data.category ?? data.ai_analysis?.category ?? 'Other';
 
@@ -944,11 +1033,35 @@ complaintRouter.delete(
     }
 
     const row = db
-      .prepare('SELECT image_path, audio_path FROM complaints WHERE id = ?')
-      .get(id) as { image_path: string | null; audio_path: string | null } | undefined;
+      .prepare('SELECT ticket_id, title, image_path, audio_path FROM complaints WHERE id = ?')
+      .get(id) as
+      | {
+          ticket_id: string;
+          title: string;
+          image_path: string | null;
+          audio_path: string | null;
+        }
+      | undefined;
 
     if (!row) {
       res.status(404).json({ error: 'Complaint not found.' });
+      return;
+    }
+
+    const rawReason =
+      req.body && typeof req.body === 'object' && 'reason' in req.body
+        ? String((req.body as { reason?: unknown }).reason ?? '').trim()
+        : '';
+    if (
+      req.body &&
+      typeof req.body === 'object' &&
+      'reason' in req.body &&
+      rawReason.length < 3
+    ) {
+      res.status(400).json({
+        error:
+          'Deletion reason must be at least 3 characters when provided.',
+      });
       return;
     }
 
@@ -961,7 +1074,23 @@ complaintRouter.delete(
       }
     }
 
+    recordAuditLog({
+      complaintId: null,
+      actionType: 'COMPLAINT_DELETED',
+      actorType: 'admin',
+      summary: `${req.user!.full_name} permanently deleted ${row.ticket_id} ("${row.title}")${
+        rawReason ? `: ${rawReason}` : ''
+      }.`,
+      details: {
+        deleted_complaint_id: id,
+        ticket_id: row.ticket_id,
+        title: row.title,
+        deleted_by: req.user!.full_name,
+        reason: rawReason || null,
+      },
+    });
+
     db.prepare('DELETE FROM complaints WHERE id = ?').run(id);
-    res.json({ deleted: true });
+    res.json({ deleted: true, ticket_id: row.ticket_id, reason: rawReason || null });
   },
 );

@@ -40,6 +40,28 @@ export class GeminiServiceError extends Error {
   }
 }
 
+export interface ImageRejectionDetails {
+  is_civic_relevant: false;
+  detected_subject: string;
+  relevance_reason: string;
+  confidence: number;
+  model_used: string;
+}
+
+export class IrrelevantImageError extends GeminiServiceError {
+  rejection: ImageRejectionDetails;
+
+  constructor(rejection: ImageRejectionDetails) {
+    super(
+      `Complaint auto-declined: uploaded image (${rejection.detected_subject}) is not a relevant civic or public infrastructure issue. ${rejection.relevance_reason}`,
+      422,
+      'IRRELEVANT_IMAGE',
+    );
+    this.name = 'IrrelevantImageError';
+    this.rejection = rejection;
+  }
+}
+
 function getClient(): GoogleGenAI {
   if (!isGeminiConfigured()) {
     throw new GeminiServiceError(
@@ -85,12 +107,42 @@ async function runWithTimeout<T>(
   const timer = setTimeout(() => controller.abort(), env.aiTimeoutMs);
 
   try {
-    const result = await fn(controller.signal);
-    const elapsed = Date.now() - startedAt;
-    console.info(
-      `[GeminiService] ${operationName} completed model=${env.geminiModel} elapsedMs=${elapsed}`,
-    );
-    return result;
+    const maxAttempts = 3;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const result = await fn(controller.signal);
+        const elapsed = Date.now() - startedAt;
+        console.info(
+          `[GeminiService] ${operationName} completed model=${env.geminiModel} elapsedMs=${elapsed}`,
+        );
+        return result;
+      } catch (err: unknown) {
+        if (err instanceof GeminiServiceError) {
+          throw err;
+        }
+        const message =
+          err instanceof Error ? err.message : 'Unknown Gemini API error';
+        const isTransient = /503|UNAVAILABLE|fetch failed|ECONNRESET/i.test(
+          message,
+        );
+        const remainingMs = env.aiTimeoutMs - (Date.now() - startedAt);
+        if (
+          isTransient &&
+          !controller.signal.aborted &&
+          attempt < maxAttempts &&
+          remainingMs > 2500
+        ) {
+          const delayMs = attempt * 900;
+          console.warn(
+            `[GeminiService] ${operationName} transient error (attempt ${attempt}/${maxAttempts}), retrying in ${delayMs}ms: ${message}`,
+          );
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw new Error('Exhausted Gemini retry attempts');
   } catch (err: unknown) {
     const elapsed = Date.now() - startedAt;
     if (err instanceof GeminiServiceError) {
@@ -162,6 +214,9 @@ const RISK_SIGNALS_SCHEMA: Schema = {
 const VISUAL_ANALYSIS_SCHEMA: Schema = {
   type: Type.OBJECT,
   properties: {
+    is_civic_relevant: { type: Type.BOOLEAN },
+    detected_subject: { type: Type.STRING },
+    relevance_reason: { type: Type.STRING },
     issue_title: { type: Type.STRING },
     category: { type: Type.STRING, enum: [...CIVIC_CATEGORIES] },
     description: { type: Type.STRING },
@@ -176,6 +231,9 @@ const VISUAL_ANALYSIS_SCHEMA: Schema = {
     risk_signals: RISK_SIGNALS_SCHEMA,
   },
   required: [
+    'is_civic_relevant',
+    'detected_subject',
+    'relevance_reason',
     'issue_title',
     'category',
     'description',
@@ -236,12 +294,13 @@ const COMBINED_ANALYSIS_SCHEMA: Schema = {
 
 const CIVIC_SYSTEM_INSTRUCTION = `You are CivicLens AI, an objective municipal evidence triage assistant.
 Follow these strict rules:
-1. Never invent visual evidence, hazards, or details not clearly observable in the submitted image, audio, or citizen text.
-2. If an image is blurry, dark, cropped, or ambiguous—or if spoken Urdu/English audio is noisy or unclear—explicitly list those gaps in uncertain_observations and risk_signals.uncertainty_factors, lower confidence accordingly, and set requires_human_review to true.
-3. Keep factual observations (what is directly visible or explicitly stated by the citizen) distinct from provisional recommendations.
-4. Only classify into the exact allowed categories: ${CIVIC_CATEGORIES.join(', ')}.
-5. Only assign departments from: ${DEPARTMENTS.join(', ')}.
-6. Do not over-escalate to Critical unless severe immediate public danger (e.g., exposed live electrical hazard, major road collapse/sinkhole, active flooding threatening safety) is clearly evidenced.`;
+1. CIVIC RELEVANCE FILTER (MANDATORY): When an image is provided, inspect what is actually depicted in the image BEFORE trusting any text description. Set is_civic_relevant to true ONLY if the photograph shows a genuine public/civic infrastructure, road, waste/sanitation, water supply, drainage, street lighting, sidewalk, traffic, or public facility issue. If the image shows an unrelated everyday object or random photo (such as a coffee cup, mug, food, bottle on a desk, laptop/phone screen, selfie, person, pet, indoor furniture, meme, or blank wall with no public civic issue), you MUST set is_civic_relevant to false, state the actual subject in detected_subject, and explain why it is not a valid civic complaint in relevance_reason (for the remaining schema fields when irrelevant, set category="Other", department="General Municipal Services", severity="Low", and brief placeholder strings).
+2. Never invent visual evidence, hazards, or details not clearly observable in the submitted image, audio, or citizen text.
+3. If an image is blurry, dark, cropped, or ambiguous—or if spoken Urdu/English audio is noisy or unclear—explicitly list those gaps in uncertain_observations and risk_signals.uncertainty_factors, lower confidence accordingly, and set requires_human_review to true.
+4. Keep factual observations (what is directly visible or explicitly stated by the citizen) distinct from provisional recommendations.
+5. Only classify into the exact allowed categories: ${CIVIC_CATEGORIES.join(', ')}.
+6. Only assign departments from: ${DEPARTMENTS.join(', ')}.
+7. Do not over-escalate to Critical unless severe immediate public danger (e.g., exposed live electrical hazard, major road collapse/sinkhole, active flooding threatening safety) is clearly evidenced.`;
 
 export async function getAiHealthStatus(probe = false) {
   const configured = isGeminiConfigured();
@@ -276,6 +335,37 @@ export async function getAiHealthStatus(probe = false) {
     supported_audio_types: [...SUPPORTED_AUDIO_MIME_TYPES],
     live_reachable: liveReachable,
     probe_message: probeMessage,
+  };
+}
+
+function extractIrrelevantScreening(
+  rawJson: unknown,
+): ImageRejectionDetails | null {
+  if (!rawJson || typeof rawJson !== 'object') return null;
+  const obj = rawJson as Record<string, unknown>;
+  if (obj.is_civic_relevant !== false) return null;
+
+  const detected =
+    typeof obj.detected_subject === 'string' &&
+    obj.detected_subject.trim().length > 0
+      ? obj.detected_subject.trim().slice(0, 200)
+      : 'Irrelevant / non-civic photograph';
+  const reason =
+    typeof obj.relevance_reason === 'string' &&
+    obj.relevance_reason.trim().length > 0
+      ? obj.relevance_reason.trim().slice(0, 800)
+      : 'The uploaded image does not show a public infrastructure or civic issue.';
+  const rawConf =
+    typeof obj.confidence === 'number' && Number.isFinite(obj.confidence)
+      ? Math.min(1, Math.max(0, obj.confidence))
+      : 0.9;
+
+  return {
+    is_civic_relevant: false,
+    detected_subject: detected,
+    relevance_reason: reason,
+    confidence: Number(rawConf.toFixed(2)),
+    model_used: env.geminiModel,
   };
 }
 
@@ -330,8 +420,19 @@ export async function analyzeImageEvidence(
     return extractJsonText(response.text);
   });
 
+  // Check image civic relevance BEFORE strict civic-field Zod validation,
+  // because irrelevant images often contain short/empty civic fields.
+  const irrelevantRejection = extractIrrelevantScreening(rawJson);
+  if (irrelevantRejection) {
+    throw new IrrelevantImageError(irrelevantRejection);
+  }
+
   const validated = RawGeminiVisualAnalysisSchema.safeParse(rawJson);
   if (!validated.success) {
+    console.warn(
+      '[GeminiService] analyze-image schema mismatch:',
+      JSON.stringify(validated.error.issues),
+    );
     throw new GeminiServiceError(
       'Gemini response failed structured schema validation for image analysis.',
       502,
@@ -340,9 +441,13 @@ export async function analyzeImageEvidence(
   }
 
   const data = validated.data;
+
   const risk = computeProvisionalPriority(data, true, input.description);
 
   return {
+    is_civic_relevant: true,
+    detected_subject: data.detected_subject,
+    relevance_reason: data.relevance_reason,
     issue_title: data.issue_title,
     category: data.category,
     description: data.description,
@@ -513,8 +618,19 @@ export async function analyzeFullComplaint(
     return extractJsonText(response.text);
   });
 
+  if (hasImage) {
+    const irrelevantRejection = extractIrrelevantScreening(rawJson);
+    if (irrelevantRejection) {
+      throw new IrrelevantImageError(irrelevantRejection);
+    }
+  }
+
   const validated = RawGeminiAudioComplaintCombinedSchema.safeParse(rawJson);
   if (!validated.success) {
+    console.warn(
+      '[GeminiService] analyze-complaint schema mismatch:',
+      JSON.stringify(validated.error.issues),
+    );
     throw new GeminiServiceError(
       'Gemini response failed structured schema validation for complaint analysis.',
       502,
@@ -523,6 +639,7 @@ export async function analyzeFullComplaint(
   }
 
   const data = validated.data;
+
   const combinedText = [
     input.description ?? '',
     data.audio_extraction?.complaint_description ?? '',
@@ -533,6 +650,9 @@ export async function analyzeFullComplaint(
   const risk = computeProvisionalPriority(data, hasImage, combinedText);
 
   return {
+    is_civic_relevant: data.is_civic_relevant,
+    detected_subject: data.detected_subject,
+    relevance_reason: data.relevance_reason,
     issue_title: data.issue_title,
     category: data.category,
     description: data.description,

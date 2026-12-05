@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  Ban,
   Building2,
   Check,
   CopyCheck,
@@ -14,10 +15,16 @@ import {
   Save,
   ShieldAlert,
   Sparkles,
+  Trash2,
   Unlink,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ComplaintModerationModal,
+  type ModerationAction,
+  type ModerationTarget,
+} from '../components/admin/ComplaintModerationModal';
 import { AppLayout } from '../components/layout/AppLayout';
 import { CivicMap } from '../components/map/CivicMap';
 import { AiAssessmentPanel } from '../components/report/AiAssessmentPanel';
@@ -74,8 +81,14 @@ const DUPLICATE_STATUS_LABELS: Record<
 
 export function IssueDetailsPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
+  const [moderationModal, setModerationModal] = useState<{
+    open: boolean;
+    action: ModerationAction;
+    target: ModerationTarget | null;
+  }>({ open: false, action: 'reject', target: null });
 
   const [complaint, setComplaint] = useState<ComplaintRecord | null>(null);
   const [evidence, setEvidence] = useState<ComplaintEvidenceRecord[]>([]);
@@ -413,6 +426,48 @@ export function IssueDetailsPage() {
                     {complaint.ai_analysis
                       ? 'Re-run Gemini Triage'
                       : 'Run Gemini Triage'}
+                  </button>
+
+                  {complaint.status !== 'Rejected' ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setModerationModal({
+                          open: true,
+                          action: 'reject',
+                          target: {
+                            id: complaint.id,
+                            ticket_id: complaint.ticket_id,
+                            title: complaint.title,
+                            status: complaint.status,
+                          },
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                    >
+                      <Ban className="h-3.5 w-3.5" />
+                      Reject
+                    </button>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setModerationModal({
+                        open: true,
+                        action: 'delete',
+                        target: {
+                          id: complaint.id,
+                          ticket_id: complaint.ticket_id,
+                          title: complaint.title,
+                          status: complaint.status,
+                        },
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
                   </button>
                 </>
               ) : null}
@@ -1244,6 +1299,24 @@ export function IssueDetailsPage() {
           </div>
         ) : null}
       </div>
+
+      <ComplaintModerationModal
+        open={moderationModal.open}
+        action={moderationModal.action}
+        target={moderationModal.target}
+        adminName={user?.full_name}
+        onClose={() =>
+          setModerationModal((prev) => ({ ...prev, open: false }))
+        }
+        onSuccess={(action, _target, reason) => {
+          if (action === 'delete') {
+            navigate('/issues');
+            return;
+          }
+          setSaveMessage(`Complaint rejected (Reason: ${reason}).`);
+          void loadDetail();
+        }}
+      />
     </AppLayout>
   );
 }

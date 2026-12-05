@@ -1,17 +1,26 @@
 import {
   ArrowUpDown,
+  Ban,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Download,
   ExternalLink,
   MapPinOff,
   Search,
+  Trash2,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import {
+  ComplaintModerationModal,
+  type ModerationAction,
+  type ModerationTarget,
+} from '../components/admin/ComplaintModerationModal';
 import { AppLayout } from '../components/layout/AppLayout';
 import { OriginBadge, PriorityBadge, StatusBadge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
+import { useAuth } from '../context/AuthContext';
 import { civicApi } from '../services/api';
 import {
   CIVIC_CATEGORIES,
@@ -60,6 +69,7 @@ function SortHeader({
 
 export function IssueManagementPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [complaints, setComplaints] = useState<ComplaintRecord[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>({
     total: 0,
@@ -69,6 +79,12 @@ export function IssueManagementPage() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [moderationNotice, setModerationNotice] = useState<string | null>(null);
+  const [moderationModal, setModerationModal] = useState<{
+    open: boolean;
+    action: ModerationAction;
+    target: ModerationTarget | null;
+  }>({ open: false, action: 'reject', target: null });
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
@@ -86,11 +102,10 @@ export function IssueManagementPage() {
     setPage(1);
   }, [search, category, priority, status, department, origin, pageSize]);
 
-  useEffect(() => {
-    let active = true;
+  const loadComplaints = useCallback(async () => {
     setLoading(true);
-    civicApi
-      .listComplaints({
+    try {
+      const res = await civicApi.listComplaints({
         search,
         category,
         priority,
@@ -101,28 +116,17 @@ export function IssueManagementPage() {
         sortOrder,
         page,
         pageSize,
-      })
-      .then((res) => {
-        if (active) {
-          setComplaints(res.complaints);
-          setPagination(res.pagination);
-          setError(null);
-        }
-      })
-      .catch((err: unknown) => {
-        if (active) {
-          setError(
-            err instanceof Error ? err.message : 'Failed to load issues.',
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
-
-    return () => {
-      active = false;
-    };
+      setComplaints(res.complaints);
+      setPagination(res.pagination);
+      setError(null);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to load issues.',
+      );
+    } finally {
+      setLoading(false);
+    }
   }, [
     search,
     category,
@@ -135,6 +139,23 @@ export function IssueManagementPage() {
     page,
     pageSize,
   ]);
+
+  useEffect(() => {
+    void loadComplaints();
+  }, [loadComplaints]);
+
+  const handleModerationSuccess = (
+    action: ModerationAction,
+    target: ModerationTarget,
+    reason: string,
+  ) => {
+    setModerationNotice(
+      action === 'delete'
+        ? `Deleted complaint ${target.ticket_id} (Reason: ${reason}).`
+        : `Marked complaint ${target.ticket_id} as Rejected (Reason: ${reason}).`,
+    );
+    void loadComplaints();
+  };
 
   const toggleSort = (field: SortField) => {
     if (sortBy === field) {
@@ -314,6 +335,22 @@ export function IssueManagementPage() {
           </div>
         </Card>
 
+        {moderationNotice ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span>{moderationNotice}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setModerationNotice(null)}
+              className="font-semibold text-emerald-800 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
+
         {error ? (
           <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
             {error}
@@ -420,13 +457,57 @@ export function IssueManagementPage() {
                           className="px-4 py-3 text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <Link
-                            to={`/issues/${item.id}`}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-teal-700 hover:bg-teal-50"
-                          >
-                            <span>Inspect</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </Link>
+                          <div className="inline-flex items-center gap-1.5">
+                            <Link
+                              to={`/issues/${item.id}`}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-teal-700 hover:bg-teal-50"
+                            >
+                              <span>Inspect</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </Link>
+                            {item.status !== 'Rejected' ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setModerationModal({
+                                    open: true,
+                                    action: 'reject',
+                                    target: {
+                                      id: item.id,
+                                      ticket_id: item.ticket_id,
+                                      title: item.title,
+                                      status: item.status,
+                                    },
+                                  })
+                                }
+                                title="Reject complaint with reason"
+                                className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+                              >
+                                <Ban className="h-3 w-3" />
+                                Reject
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setModerationModal({
+                                  open: true,
+                                  action: 'delete',
+                                  target: {
+                                    id: item.id,
+                                    ticket_id: item.ticket_id,
+                                    title: item.title,
+                                    status: item.status,
+                                  },
+                                })
+                              }
+                              title="Delete complaint permanently with reason"
+                              className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Delete
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -468,6 +549,17 @@ export function IssueManagementPage() {
           </div>
         </Card>
       </div>
+
+      <ComplaintModerationModal
+        open={moderationModal.open}
+        action={moderationModal.action}
+        target={moderationModal.target}
+        adminName={user?.full_name}
+        onClose={() =>
+          setModerationModal((prev) => ({ ...prev, open: false }))
+        }
+        onSuccess={handleModerationSuccess}
+      />
     </AppLayout>
   );
 }

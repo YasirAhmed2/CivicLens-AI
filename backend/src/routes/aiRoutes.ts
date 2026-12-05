@@ -15,6 +15,7 @@ import {
   GeminiServiceError,
   generateCivicIntelligenceBrief,
   getAiHealthStatus,
+  IrrelevantImageError,
 } from '../services/geminiService.js';
 
 export const aiRouter = Router();
@@ -31,6 +32,14 @@ const TextContextSchema = z.object({
 });
 
 function sendAiError(res: Response, err: unknown): void {
+  if (err instanceof IrrelevantImageError) {
+    res.status(422).json({
+      error: err.message,
+      code: err.code,
+      rejection: err.rejection,
+    });
+    return;
+  }
   if (err instanceof GeminiServiceError) {
     res.status(err.statusCode).json({
       error: err.message,

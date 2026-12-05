@@ -19,6 +19,9 @@ export const PublicDangerLevelSchema = z.enum([
 ]);
 
 export const RawGeminiVisualAnalysisSchema = z.object({
+  is_civic_relevant: z.boolean(),
+  detected_subject: z.string().trim().min(2).max(200),
+  relevance_reason: z.string().trim().min(5).max(800),
   issue_title: z.string().trim().min(3).max(160),
   category: CivicCategorySchema,
   description: z.string().trim().min(10).max(2500),
@@ -68,6 +71,9 @@ export const RawGeminiAudioComplaintCombinedSchema =
   });
 
 export const StoredAiAnalysisSchema = z.object({
+  is_civic_relevant: z.boolean().default(true),
+  detected_subject: z.string().trim().max(200).optional().default(''),
+  relevance_reason: z.string().trim().max(800).optional().default(''),
   issue_title: z.string().trim().min(3).max(160),
   category: CivicCategorySchema,
   description: z.string().trim().min(5).max(2500),

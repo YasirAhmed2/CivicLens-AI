@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  Ban,
   CheckCircle2,
   FileAudio,
   ImagePlus,
@@ -28,6 +29,7 @@ import {
   type AudioExtraction,
   type CivicCategory,
   type Department,
+  type ImageRejectionDetails,
   type SeverityLevel,
   type StructuredCivicAnalysis,
 } from '../types/civic';
@@ -68,6 +70,8 @@ export function ReportIssuePage() {
   );
   const [audioOnlyExtraction, setAudioOnlyExtraction] =
     useState<AudioExtraction | null>(null);
+  const [imageRejected, setImageRejected] =
+    useState<ImageRejectionDetails | null>(null);
 
   // Citizen review & editable fields prior to final submission
   const [finalTitle, setFinalTitle] = useState('');
@@ -102,6 +106,8 @@ export function ReportIssuePage() {
     setImagePreviewUrl(URL.createObjectURL(file));
     setAiError(null);
     setAiAnalysis(null);
+    setImageRejected(null);
+    setSubmitError(null);
   };
 
   const clearImage = () => {
@@ -109,6 +115,9 @@ export function ReportIssuePage() {
     setImageFile(null);
     setImagePreviewUrl(null);
     setAiAnalysis(null);
+    setImageRejected(null);
+    setAiError(null);
+    setSubmitError(null);
   };
 
   const handleAudioUpload = (e: ChangeEvent<HTMLInputElement>) => {
@@ -212,6 +221,7 @@ export function ReportIssuePage() {
   const runGeminiAnalysis = async () => {
     setAiError(null);
     setSubmitError(null);
+    setImageRejected(null);
 
     if (!imageFile && !audioFile && rawDescription.trim().length < 10) {
       setAiError(
@@ -266,7 +276,18 @@ export function ReportIssuePage() {
         applyAiResultToReviewForm(res.analysis);
       }
     } catch (err: unknown) {
-      if (err instanceof ApiError) {
+      if (err instanceof ApiError && err.code === 'IRRELEVANT_IMAGE') {
+        setAiAnalysis(null);
+        setAiError(null);
+        setImageRejected(
+          err.rejection ?? {
+            is_civic_relevant: false,
+            detected_subject: 'Irrelevant / non-civic photograph',
+            relevance_reason: err.message,
+            confidence: 0.9,
+          },
+        );
+      } else if (err instanceof ApiError) {
         setAiError(err.message);
       } else {
         setAiError('Failed to contact Gemini AI service. Please retry.');
@@ -299,6 +320,19 @@ export function ReportIssuePage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
+
+    if (imageRejected) {
+      setSubmitError(
+        `Complaint auto-declined: remove or replace the irrelevant photo (${imageRejected.detected_subject}) before submitting.`,
+      );
+      return;
+    }
+    if (imageFile && aiError) {
+      setSubmitError(
+        'Uploaded photograph failed AI relevance screening. Click Retry on Gemini AI analysis or remove the photo before submitting.',
+      );
+      return;
+    }
 
     const effectiveTitle =
       finalTitle.trim() ||
@@ -345,6 +379,17 @@ export function ReportIssuePage() {
       const res = await civicApi.createComplaint(fd);
       navigate(`/issues/${res.complaint.id}`);
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.code === 'IRRELEVANT_IMAGE') {
+        setAiAnalysis(null);
+        setImageRejected(
+          err.rejection ?? {
+            is_civic_relevant: false,
+            detected_subject: 'Irrelevant / non-civic photograph',
+            relevance_reason: err.message,
+            confidence: 0.9,
+          },
+        );
+      }
       setSubmitError(
         err instanceof Error ? err.message : 'Failed to submit complaint.',
       );
@@ -545,6 +590,42 @@ export function ReportIssuePage() {
                   </button>
                 </div>
 
+                {imageRejected ? (
+                  <div className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-xs text-rose-900">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex items-start gap-2.5">
+                        <Ban className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                        <div className="space-y-1">
+                          <p className="font-semibold text-rose-900">
+                            Complaint Auto-Declined — Irrelevant Image Detected
+                          </p>
+                          <p>
+                            <span className="font-medium">Detected subject:</span>{' '}
+                            {imageRejected.detected_subject}
+                          </p>
+                          <p className="text-rose-800">
+                            {imageRejected.relevance_reason}
+                          </p>
+                          <p className="text-rose-700">
+                            Only photographs of public infrastructure or civic
+                            issues (e.g., potholes, garbage, damaged streetlights,
+                            water leaks, blocked drains) can be submitted. Remove
+                            or replace this photo to continue.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearImage}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-rose-300 bg-white px-2.5 py-1.5 font-semibold text-rose-700 hover:bg-rose-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Remove Irrelevant Photo
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
                 {aiError ? (
                   <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800">
                     <div className="flex items-start gap-2">
@@ -553,8 +634,9 @@ export function ReportIssuePage() {
                         <p className="font-semibold">AI Analysis Unavailable</p>
                         <p className="mt-0.5">{aiError}</p>
                         <p className="mt-1 text-rose-700">
-                          You can retry AI analysis or fill in the review fields
-                          manually to submit your report.
+                          {imageFile
+                            ? 'Uploaded photographs must pass Gemini AI civic-relevance screening before submitting. Retry analysis or remove the photo to submit text/audio only.'
+                            : 'You can retry AI analysis or fill in the review fields manually to submit your report.'}
                         </p>
                       </div>
                     </div>
@@ -838,10 +920,27 @@ export function ReportIssuePage() {
                   </div>
                 ) : null}
 
+                {imageRejected ? (
+                  <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800">
+                    Submission blocked: remove or replace the auto-declined
+                    photograph above ({imageRejected.detected_subject}) before
+                    submitting.
+                  </div>
+                ) : imageFile && aiError ? (
+                  <div className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800">
+                    Submission blocked: retry Gemini AI verification on your
+                    uploaded photograph or remove the photo before submitting.
+                  </div>
+                ) : null}
+
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-teal-700 disabled:opacity-60"
+                  disabled={
+                    submitting ||
+                    Boolean(imageRejected) ||
+                    Boolean(imageFile && aiError)
+                  }
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? (
                     <>

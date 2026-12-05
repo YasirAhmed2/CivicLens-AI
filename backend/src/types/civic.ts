@@ -124,6 +124,9 @@ export interface AudioExtraction {
 }
 
 export interface StructuredCivicAnalysis {
+  is_civic_relevant: boolean;
+  detected_subject: string;
+  relevance_reason: string;
   issue_title: string;
   category: CivicCategory;
   description: string;
