@@ -1,3 +1,19 @@
+export const USER_ROLES = ['CITIZEN', 'ADMIN'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const ACCOUNT_STATUSES = ['active', 'suspended'] as const;
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
+
+export interface AuthUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role: UserRole;
+  account_status: AccountStatus;
+  created_at: string;
+  updated_at: string;
+}
+
 export const CIVIC_CATEGORIES = [
   'Road Infrastructure',
   'Waste Management',
@@ -182,6 +198,7 @@ export interface ComplaintEvidenceRecord {
 
 export interface ComplaintRecord {
   id: number;
+  user_id: number | null;
   ticket_id: string;
   title: string;
   description: string;

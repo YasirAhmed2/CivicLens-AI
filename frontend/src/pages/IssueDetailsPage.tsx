@@ -28,6 +28,7 @@ import {
   StatusBadge,
 } from '../components/ui/Badge';
 import { Card, CardHeader } from '../components/ui/Card';
+import { useAuth } from '../context/AuthContext';
 import { civicApi, resolveMediaUrl } from '../services/api';
 import {
   CIVIC_CATEGORIES,
@@ -73,6 +74,9 @@ const DUPLICATE_STATUS_LABELS: Record<
 
 export function IssueDetailsPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
+
   const [complaint, setComplaint] = useState<ComplaintRecord | null>(null);
   const [evidence, setEvidence] = useState<ComplaintEvidenceRecord[]>([]);
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>([]);
@@ -97,6 +101,9 @@ export function IssueDetailsPage() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   // Operational edit fields
+  const [citizenTitle, setCitizenTitle] = useState('');
+  const [citizenDescription, setCitizenDescription] = useState('');
+  const [citizenLocation, setCitizenLocation] = useState('');
   const [priority, setPriority] = useState<SeverityLevel>('Medium');
   const [department, setDepartment] = useState<Department>(
     'General Municipal Services',
@@ -126,6 +133,9 @@ export function IssueDetailsPage() {
       setStatusHistory(res.status_history);
       setAuditLogs(res.audit_logs);
       setWorkflowStatus(c.status);
+      setCitizenTitle(c.title);
+      setCitizenDescription(c.description);
+      setCitizenLocation(c.location);
       setPriority(c.priority);
       setDepartment(c.department);
       setCategory(c.category);
@@ -172,6 +182,27 @@ export function IssueDetailsPage() {
       setError(err instanceof Error ? err.message : 'Status update failed.');
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  const handleCitizenEdit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!complaint) return;
+    setSaving(true);
+    setSaveMessage(null);
+    setError(null);
+    try {
+      const res = await civicApi.updateComplaint(complaint.id, {
+        title: citizenTitle.trim(),
+        description: citizenDescription.trim(),
+        location: citizenLocation.trim(),
+      });
+      setComplaint(res.complaint);
+      setSaveMessage('Your complaint details were updated.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to update complaint.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -329,58 +360,62 @@ export function IssueDetailsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
-            to="/issues"
+            to={isAdmin ? '/issues' : '/dashboard'}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Issue Management
+            {isAdmin ? 'Back to Issue Management' : 'Back to My Dashboard'}
           </Link>
 
           {complaint ? (
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleScanDuplicates}
-                disabled={scanningDuplicates}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-              >
-                {scanningDuplicates ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <CopyCheck className="h-3.5 w-3.5 text-teal-600" />
-                )}
-                Scan Duplicates
-              </button>
+              {isAdmin ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleScanDuplicates}
+                    disabled={scanningDuplicates}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    {scanningDuplicates ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <CopyCheck className="h-3.5 w-3.5 text-teal-600" />
+                    )}
+                    Scan Duplicates
+                  </button>
 
-              <button
-                type="button"
-                onClick={handleEvaluatePriority}
-                disabled={evaluatingPriority}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-              >
-                {evaluatingPriority ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
-                )}
-                Evaluate Priority
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleEvaluatePriority}
+                    disabled={evaluatingPriority}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    {evaluatingPriority ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
+                    )}
+                    Evaluate Priority
+                  </button>
 
-              <button
-                type="button"
-                onClick={handleReanalyze}
-                disabled={reanalyzing}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-              >
-                {reanalyzing ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5 text-teal-600" />
-                )}
-                {complaint.ai_analysis
-                  ? 'Re-run Gemini Triage'
-                  : 'Run Gemini Triage'}
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleReanalyze}
+                    disabled={reanalyzing}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    {reanalyzing ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5 text-teal-600" />
+                    )}
+                    {complaint.ai_analysis
+                      ? 'Re-run Gemini Triage'
+                      : 'Run Gemini Triage'}
+                  </button>
+                </>
+              ) : null}
 
               <button
                 type="button"
@@ -632,114 +667,127 @@ export function IssueDetailsPage() {
                 </div>
               </Card>
 
-              {/* Potential Duplicates */}
-              <Card>
-                <CardHeader
-                  title="Potential Duplicate & Related Complaints"
-                  subtitle="AI similarity matches require administrator confirmation — never auto-merged"
-                />
-                <div className="divide-y divide-slate-100">
-                  {duplicates.length === 0 ? (
-                    <div className="p-5 text-xs text-slate-500">
-                      No duplicate candidates above the configured similarity
-                      threshold.
-                    </div>
-                  ) : (
-                    duplicates.map((dup) => {
-                      const badge = DUPLICATE_STATUS_LABELS[dup.status];
-                      const busy = resolvingLinkId === dup.id;
-                      return (
-                        <div key={dup.id} className="space-y-2.5 p-4 text-xs">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Link
-                                  to={`/issues/${dup.target_complaint_id}`}
-                                  className="font-mono font-semibold text-teal-700 hover:underline"
-                                >
-                                  {dup.target_ticket_id}
-                                </Link>
-                                <OriginBadge isSample={dup.target_is_sample} />
-                                <span
-                                  className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${badge.style}`}
-                                >
-                                  {badge.label}
-                                </span>
+              {/* Potential Duplicates (Admin Only) */}
+              {isAdmin ? (
+                <Card>
+                  <CardHeader
+                    title="Potential Duplicate & Related Complaints"
+                    subtitle="AI similarity matches require administrator confirmation — never auto-merged"
+                  />
+                  <div className="divide-y divide-slate-100">
+                    {duplicates.length === 0 ? (
+                      <div className="p-5 text-xs text-slate-500">
+                        No duplicate candidates above the configured similarity
+                        threshold.
+                      </div>
+                    ) : (
+                      duplicates.map((dup) => {
+                        const badge = DUPLICATE_STATUS_LABELS[dup.status];
+                        const busy = resolvingLinkId === dup.id;
+                        return (
+                          <div key={dup.id} className="space-y-2.5 p-4 text-xs">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Link
+                                    to={`/issues/${dup.target_complaint_id}`}
+                                    className="font-mono font-semibold text-teal-700 hover:underline"
+                                  >
+                                    {dup.target_ticket_id}
+                                  </Link>
+                                  <OriginBadge isSample={dup.target_is_sample} />
+                                  <span
+                                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${badge.style}`}
+                                  >
+                                    {badge.label}
+                                  </span>
+                                </div>
+                                <p className="text-sm font-medium text-slate-900">
+                                  {dup.target_title}
+                                </p>
+                                <p className="text-slate-500">
+                                  {dup.target_category} · {dup.target_location} ·{' '}
+                                  {dup.target_status}
+                                </p>
                               </div>
-                              <p className="text-sm font-medium text-slate-900">
-                                {dup.target_title}
-                              </p>
-                              <p className="text-slate-500">
-                                {dup.target_category} · {dup.target_location} ·{' '}
-                                {dup.target_status}
-                              </p>
+
+                              <div className="text-right">
+                                <div className="text-sm font-bold text-slate-900">
+                                  {Math.round(dup.similarity_score * 100)}% match
+                                </div>
+                                <div className="text-[11px] text-slate-500">
+                                  Text: {Math.round(dup.text_similarity * 100)}%
+                                  {dup.geo_distance_km !== null
+                                    ? ` · ${dup.geo_distance_km} km`
+                                    : ''}
+                                </div>
+                              </div>
                             </div>
 
-                            <div className="text-right">
-                              <div className="text-sm font-bold text-slate-900">
-                                {Math.round(dup.similarity_score * 100)}% match
-                              </div>
-                              <div className="text-[11px] text-slate-500">
-                                Text: {Math.round(dup.text_similarity * 100)}%
-                                {dup.geo_distance_km !== null
-                                  ? ` · ${dup.geo_distance_km} km`
-                                  : ''}
-                              </div>
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  handleResolveDuplicate(
+                                    dup.id,
+                                    'confirmed_duplicate',
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                              >
+                                <GitMerge className="h-3.5 w-3.5" />
+                                Confirm Duplicate
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  handleResolveDuplicate(
+                                    dup.id,
+                                    'linked_related',
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 font-medium text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+                              >
+                                <Link2 className="h-3.5 w-3.5" />
+                                Link Related Issue
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  handleResolveDuplicate(dup.id, 'dismissed')
+                                }
+                                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                              >
+                                <Unlink className="h-3.5 w-3.5" />
+                                Keep Separate
+                              </button>
                             </div>
                           </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </Card>
+              ) : null}
 
-                          <div className="flex flex-wrap items-center gap-2 pt-1">
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                handleResolveDuplicate(
-                                  dup.id,
-                                  'confirmed_duplicate',
-                                )
-                              }
-                              className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                            >
-                              <GitMerge className="h-3.5 w-3.5" />
-                              Confirm Duplicate
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                handleResolveDuplicate(dup.id, 'linked_related')
-                              }
-                              className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 font-medium text-sky-700 hover:bg-sky-100 disabled:opacity-50"
-                            >
-                              <Link2 className="h-3.5 w-3.5" />
-                              Link Related Issue
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                handleResolveDuplicate(dup.id, 'dismissed')
-                              }
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                            >
-                              <Unlink className="h-3.5 w-3.5" />
-                              Keep Separate
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </Card>
-
-              {/* Status History & Audit Trail */}
+              {/* Status History & (Admin) Audit Trail */}
               <Card>
                 <CardHeader
-                  title="Status History & Audit Log"
-                  subtitle="Every status change recorded with timestamp and responsible administrator"
+                  title={
+                    isAdmin
+                      ? 'Status History & Audit Log'
+                      : 'Complaint Status History'
+                  }
+                  subtitle="Every status change recorded with timestamp"
                 />
-                <div className="grid gap-4 p-5 md:grid-cols-2 text-xs">
+                <div
+                  className={`grid gap-4 p-5 text-xs ${
+                    isAdmin ? 'md:grid-cols-2' : ''
+                  }`}
+                >
                   <div>
                     <p className="mb-2 font-semibold text-slate-800">
                       Status History
@@ -773,48 +821,56 @@ export function IssueDetailsPage() {
                     </div>
                   </div>
 
-                  <div>
-                    <div className="mb-2 flex items-center gap-1.5 font-semibold text-slate-800">
-                      <History className="h-3.5 w-3.5 text-teal-700" />
-                      <span>Decision Audit Trail</span>
-                    </div>
-                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                      {auditLogs.length === 0 ? (
-                        <p className="text-slate-500">No audit entries yet.</p>
-                      ) : (
-                        auditLogs.map((log) => (
-                          <div
-                            key={log.id}
-                            className="rounded-lg border border-slate-200 bg-slate-50 p-2.5"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span
-                                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
-                                  log.actor_type === 'ai'
-                                    ? 'bg-teal-100 text-teal-800'
-                                    : log.actor_type === 'admin'
-                                      ? 'bg-slate-900 text-white'
-                                      : 'bg-sky-100 text-sky-800'
-                                }`}
-                              >
-                                {log.actor_type}
-                              </span>
-                              <span className="text-[10px] text-slate-400">
-                                {new Date(log.created_at).toLocaleString()}
-                              </span>
+                  {isAdmin ? (
+                    <div>
+                      <div className="mb-2 flex items-center gap-1.5 font-semibold text-slate-800">
+                        <History className="h-3.5 w-3.5 text-teal-700" />
+                        <span>Decision Audit Trail</span>
+                      </div>
+                      <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        {auditLogs.length === 0 ? (
+                          <p className="text-slate-500">
+                            No audit entries yet.
+                          </p>
+                        ) : (
+                          auditLogs.map((log) => (
+                            <div
+                              key={log.id}
+                              className="rounded-lg border border-slate-200 bg-slate-50 p-2.5"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                                    log.actor_type === 'ai'
+                                      ? 'bg-teal-100 text-teal-800'
+                                      : log.actor_type === 'admin'
+                                        ? 'bg-slate-900 text-white'
+                                        : 'bg-sky-100 text-sky-800'
+                                  }`}
+                                >
+                                  {log.actor_type}
+                                </span>
+                                <span className="text-[10px] text-slate-400">
+                                  {new Date(log.created_at).toLocaleString()}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-slate-700">
+                                {log.summary}
+                              </p>
                             </div>
-                            <p className="mt-1 text-slate-700">{log.summary}</p>
-                          </div>
-                        ))
-                      )}
+                          ))
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  ) : null}
                 </div>
               </Card>
             </div>
 
-            {/* Right col: Status Workflow + Department Routing + Notes */}
+            {/* Right col: Admin controls vs Citizen edit/status view */}
             <div className="space-y-6">
+              {isAdmin ? (
+                <>
               {/* Complaint Status Workflow */}
               <Card>
                 <CardHeader
@@ -1067,6 +1123,123 @@ export function IssueDetailsPage() {
                   </button>
                 </form>
               </Card>
+                </>
+              ) : (
+                <>
+                  <Card>
+                    <CardHeader
+                      title="Complaint Status & Department"
+                      subtitle="Managed by authorized municipal administrators"
+                      action={<StatusBadge status={complaint.status} />}
+                    />
+                    <div className="space-y-3 p-5 text-xs">
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <span className="font-semibold text-slate-600">
+                          Assigned Department
+                        </span>
+                        <p className="mt-1 text-sm font-semibold text-slate-900">
+                          {complaint.department}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-slate-200 bg-white p-3">
+                        <span className="font-semibold text-slate-600">
+                          Category &amp; Priority
+                        </span>
+                        <p className="mt-1 text-slate-800">
+                          {complaint.category} · {complaint.priority}
+                        </p>
+                      </div>
+                    </div>
+                  </Card>
+
+                  <Card>
+                    <CardHeader
+                      title="Edit My Complaint Details"
+                      subtitle={
+                        complaint.status === 'Submitted' ||
+                        complaint.status === 'Under Review'
+                          ? 'You can update title, description, or location before assignment'
+                          : `Editing locked while status is "${complaint.status}"`
+                      }
+                    />
+                    <form onSubmit={handleCitizenEdit} className="space-y-3.5 p-5 text-xs">
+                      <div>
+                        <label
+                          htmlFor="citizen-title"
+                          className="block font-semibold text-slate-700"
+                        >
+                          Title
+                        </label>
+                        <input
+                          id="citizen-title"
+                          type="text"
+                          value={citizenTitle}
+                          disabled={
+                            complaint.status !== 'Submitted' &&
+                            complaint.status !== 'Under Review'
+                          }
+                          onChange={(e) => setCitizenTitle(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="citizen-location"
+                          className="block font-semibold text-slate-700"
+                        >
+                          Location
+                        </label>
+                        <input
+                          id="citizen-location"
+                          type="text"
+                          value={citizenLocation}
+                          disabled={
+                            complaint.status !== 'Submitted' &&
+                            complaint.status !== 'Under Review'
+                          }
+                          onChange={(e) => setCitizenLocation(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="citizen-description"
+                          className="block font-semibold text-slate-700"
+                        >
+                          Description
+                        </label>
+                        <textarea
+                          id="citizen-description"
+                          rows={4}
+                          value={citizenDescription}
+                          disabled={
+                            complaint.status !== 'Submitted' &&
+                            complaint.status !== 'Under Review'
+                          }
+                          onChange={(e) => setCitizenDescription(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100"
+                        />
+                      </div>
+
+                      {complaint.status === 'Submitted' ||
+                      complaint.status === 'Under Review' ? (
+                        <button
+                          type="submit"
+                          disabled={saving}
+                          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#145C46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#104A38] disabled:opacity-60"
+                        >
+                          {saving ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Save className="h-3.5 w-3.5" />
+                          )}
+                          Save My Updates
+                        </button>
+                      ) : null}
+                    </form>
+                  </Card>
+                </>
+              )}
             </div>
           </div>
         ) : null}

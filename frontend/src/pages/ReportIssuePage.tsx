@@ -19,6 +19,7 @@ import { AppLayout } from '../components/layout/AppLayout';
 import { CivicMap } from '../components/map/CivicMap';
 import { AiAssessmentPanel } from '../components/report/AiAssessmentPanel';
 import { Card, CardHeader } from '../components/ui/Card';
+import { useAuth } from '../context/AuthContext';
 import { ApiError, civicApi } from '../services/api';
 import {
   CIVIC_CATEGORIES,
@@ -35,6 +36,8 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 export function ReportIssuePage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
 
   // Evidence inputs
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -326,8 +329,10 @@ export function ReportIssuePage() {
         fd.append('category', finalCategory || selectedCategoryHint);
       }
       if (aiAnalysis) {
-        fd.append('priority', finalPriority);
-        fd.append('department', finalDepartment);
+        if (isAdmin) {
+          fd.append('priority', finalPriority);
+          fd.append('department', finalDepartment);
+        }
         fd.append('ai_analysis', JSON.stringify(aiAnalysis));
       }
       if (coords) {
@@ -707,77 +712,125 @@ export function ReportIssuePage() {
                   />
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="final-category"
-                      className="block text-xs font-semibold text-slate-700"
-                    >
-                      Final Category
-                    </label>
-                    <select
-                      id="final-category"
-                      value={finalCategory || selectedCategoryHint}
-                      onChange={(e) =>
-                        setFinalCategory(e.target.value as CivicCategory | '')
-                      }
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
-                    >
-                      <option value="">Other / Unclassified</option>
-                      {CIVIC_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                {isAdmin ? (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="final-category"
+                          className="block text-xs font-semibold text-slate-700"
+                        >
+                          Final Category
+                        </label>
+                        <select
+                          id="final-category"
+                          value={finalCategory || selectedCategoryHint}
+                          onChange={(e) =>
+                            setFinalCategory(
+                              e.target.value as CivicCategory | '',
+                            )
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
+                        >
+                          <option value="">Other / Unclassified</option>
+                          {CIVIC_CATEGORIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
-                  <div>
-                    <label
-                      htmlFor="final-priority"
-                      className="block text-xs font-semibold text-slate-700"
-                    >
-                      Provisional Severity
-                    </label>
-                    <select
-                      id="final-priority"
-                      value={finalPriority}
-                      onChange={(e) =>
-                        setFinalPriority(e.target.value as SeverityLevel)
-                      }
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
-                    >
-                      {SEVERITY_LEVELS.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+                      <div>
+                        <label
+                          htmlFor="final-priority"
+                          className="block text-xs font-semibold text-slate-700"
+                        >
+                          Provisional Severity
+                        </label>
+                        <select
+                          id="final-priority"
+                          value={finalPriority}
+                          onChange={(e) =>
+                            setFinalPriority(e.target.value as SeverityLevel)
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
+                        >
+                          {SEVERITY_LEVELS.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
 
-                <div>
-                  <label
-                    htmlFor="final-dept"
-                    className="block text-xs font-semibold text-slate-700"
-                  >
-                    Assigned Department
-                  </label>
-                  <select
-                    id="final-dept"
-                    value={finalDepartment}
-                    onChange={(e) =>
-                      setFinalDepartment(e.target.value as Department)
-                    }
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
-                  >
-                    {DEPARTMENTS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    <div>
+                      <label
+                        htmlFor="final-dept"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Assigned Department
+                      </label>
+                      <select
+                        id="final-dept"
+                        value={finalDepartment}
+                        onChange={(e) =>
+                          setFinalDepartment(e.target.value as Department)
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
+                      >
+                        {DEPARTMENTS.map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-3">
+                    <div>
+                      <label
+                        htmlFor="final-category"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Suggested Category
+                      </label>
+                      <select
+                        id="final-category"
+                        value={finalCategory || selectedCategoryHint}
+                        onChange={(e) =>
+                          setFinalCategory(e.target.value as CivicCategory | '')
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
+                      >
+                        <option value="">Let Gemini AI / Admin classify</option>
+                        {CIVIC_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {aiAnalysis ? (
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                        <div>
+                          <span className="font-semibold text-slate-800">
+                            Provisional AI Severity:{' '}
+                          </span>
+                          {finalPriority}
+                        </div>
+                        <div className="mt-0.5">
+                          <span className="font-semibold text-slate-800">
+                            Recommended Department:{' '}
+                          </span>
+                          {finalDepartment} (pending administrator review)
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                )}
 
                 {submitError ? (
                   <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">

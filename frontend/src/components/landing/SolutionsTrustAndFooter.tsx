@@ -152,7 +152,7 @@ export function SolutionsTrustAndFooter() {
               </div>
               <div className="mt-7 border-t border-[#E5ECE8] pt-5">
                 <Link
-                  to="/dashboard"
+                  to="/admin"
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#172B3A] hover:underline"
                 >
                   <span>Open Administrative Dashboard</span>
@@ -265,10 +265,10 @@ export function SolutionsTrustAndFooter() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              to="/dashboard"
+              to="/login"
               className="inline-flex items-center gap-2 rounded-md border border-[#172B3A]/20 bg-white px-6 py-3 text-sm font-semibold text-[#172B3A] transition-colors hover:bg-[#DCEDE5]/40"
             >
-              <span>Open Admin Portal</span>
+              <span>Sign In to Portal</span>
             </Link>
           </div>
         </div>
@@ -323,8 +323,13 @@ export function SolutionsTrustAndFooter() {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/dashboard" className="hover:text-white">
-                    Sign in (Admin Dashboard)
+                  <Link to="/login" className="hover:text-white">
+                    Sign in
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/signup" className="hover:text-white">
+                    Citizen Sign up
                   </Link>
                 </li>
               </ul>

@@ -1,5 +1,6 @@
 import { FilePlus2, Menu, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import type { AiHealthStatus } from '../../types/civic';
 
 interface HeaderProps {
@@ -15,6 +16,8 @@ export function Header({
   aiHealth,
   onOpenMobileNav,
 }: HeaderProps) {
+  const { user } = useAuth();
+
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
@@ -38,7 +41,7 @@ export function Header({
         </div>
 
         <div className="flex items-center gap-2.5">
-          {aiHealth ? (
+          {aiHealth && user?.role === 'ADMIN' ? (
             <Link
               to="/settings"
               className={`hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium sm:inline-flex ${
@@ -63,7 +66,7 @@ export function Header({
 
           <Link
             to="/report"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-teal-700"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#145C46] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#104A38]"
           >
             <FilePlus2 className="h-4 w-4" />
             <span>Report Issue</span>

@@ -1,6 +1,7 @@
-import { Menu, X } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 const LANDING_NAV_LINKS = [
   { href: '#home', label: 'Home' },
@@ -35,6 +36,16 @@ export function CivicLogoMark() {
 
 export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const dashboardPath = user?.role === 'ADMIN' ? '/admin' : '/dashboard';
+
+  const handleLogout = async () => {
+    await logout();
+    setMobileOpen(false);
+    navigate('/');
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#DCE5DF] bg-[#F8FAF7]/95 backdrop-blur-xs">
@@ -67,14 +78,33 @@ export function LandingNavbar() {
           ))}
         </nav>
 
-        {/* Right: Sign in + Primary CTA */}
+        {/* Right: Sign in / Dashboard + Primary CTA */}
         <div className="hidden items-center gap-3 lg:flex">
-          <Link
-            to="/dashboard"
-            className="rounded-md px-3.5 py-2 text-sm font-semibold text-[#172B3A] transition-colors hover:bg-[#DCEDE5]/60"
-          >
-            Sign in
-          </Link>
+          {user ? (
+            <>
+              <Link
+                to={dashboardPath}
+                className="rounded-md px-3.5 py-2 text-sm font-semibold text-[#172B3A] transition-colors hover:bg-[#DCEDE5]/60"
+              >
+                {user.role === 'ADMIN' ? 'Admin Portal' : 'My Dashboard'}
+              </Link>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="inline-flex items-center gap-1 rounded-md px-2.5 py-2 text-xs font-semibold text-[#667085] hover:bg-white hover:text-[#172B3A]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign out</span>
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/login"
+              className="rounded-md px-3.5 py-2 text-sm font-semibold text-[#172B3A] transition-colors hover:bg-[#DCEDE5]/60"
+            >
+              Sign in
+            </Link>
+          )}
           <Link
             to="/report"
             className="rounded-md bg-[#145C46] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#104A38]"
@@ -111,13 +141,32 @@ export function LandingNavbar() {
             ))}
           </nav>
           <div className="mt-4 flex flex-col gap-2 border-t border-[#DCE5DF] pt-4">
-            <Link
-              to="/dashboard"
-              onClick={() => setMobileOpen(false)}
-              className="w-full rounded-md border border-[#172B3A]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#172B3A]"
-            >
-              Sign in
-            </Link>
+            {user ? (
+              <>
+                <Link
+                  to={dashboardPath}
+                  onClick={() => setMobileOpen(false)}
+                  className="w-full rounded-md border border-[#172B3A]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#172B3A]"
+                >
+                  {user.role === 'ADMIN' ? 'Admin Portal' : 'My Dashboard'}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="w-full rounded-md border border-[#DCE5DF] bg-white px-4 py-2 text-center text-sm font-medium text-[#667085]"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                onClick={() => setMobileOpen(false)}
+                className="w-full rounded-md border border-[#172B3A]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#172B3A]"
+              >
+                Sign in
+              </Link>
+            )}
             <Link
               to="/report"
               onClick={() => setMobileOpen(false)}

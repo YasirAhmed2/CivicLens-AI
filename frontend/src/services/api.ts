@@ -4,6 +4,7 @@ import type {
   AppSettings,
   AudioExtraction,
   AuditLogRecord,
+  AuthUser,
   CivicCategory,
   ComplaintDetailPayload,
   ComplaintRecord,
@@ -49,7 +50,10 @@ export function resolveMediaUrl(relativePath: string | null): string | null {
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, init);
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    credentials: 'include',
+  });
   let payload: unknown = null;
   try {
     payload = await response.json();
@@ -73,6 +77,41 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const civicApi = {
+  register(payload: {
+    full_name: string;
+    email: string;
+    password: string;
+    confirm_password: string;
+  }): Promise<{ user: AuthUser }> {
+    return requestJson<{ user: AuthUser }>('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  login(payload: {
+    email: string;
+    password: string;
+    remember_me?: boolean;
+  }): Promise<{ user: AuthUser }> {
+    return requestJson<{ user: AuthUser }>('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  logout(): Promise<{ logged_out: boolean }> {
+    return requestJson<{ logged_out: boolean }>('/api/auth/logout', {
+      method: 'POST',
+    });
+  },
+
+  getCurrentUser(): Promise<{ user: AuthUser }> {
+    return requestJson<{ user: AuthUser }>('/api/auth/me');
+  },
+
   getAiHealth(probe = false): Promise<AiHealthStatus> {
     return requestJson<AiHealthStatus>(
       `/api/ai/health${probe ? '?probe=true' : ''}`,
@@ -264,6 +303,7 @@ export const civicApi = {
     updates: {
       title?: string;
       description?: string;
+      location?: string;
       category?: CivicCategory;
       priority?: SeverityLevel;
       department?: Department;
