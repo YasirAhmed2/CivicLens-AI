@@ -2,11 +2,17 @@
 @import "leaflet/dist/leaflet.css";
 
 @layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
       sans-serif;
-    background-color: #f8faf7;
-    color: #172b3a;
+    background-color: #060a13;
+    color: #e2e8f0;
+    overflow-x: hidden;
   }
 
   h1, h2, h3, .font-editorial {
@@ -14,14 +20,319 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   Dark-Mode Glassmorphism Primitives & Ambient Orbs
+   -------------------------------------------------------------------------- */
+.glass-surface {
+  background-color: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 20px 50px -15px rgba(2, 6, 23, 0.72);
+}
+
+.glass-surface-strong {
+  background-color: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 24px 60px -15px rgba(2, 6, 23, 0.85);
+}
+
+.glass-interactive {
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 280ms ease,
+    border-color 280ms ease,
+    box-shadow 280ms ease;
+}
+
+.glass-interactive:hover {
+  transform: translateY(-3px);
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(45, 212, 191, 0.32);
+  border-top-color: rgba(153, 246, 228, 0.45);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    0 22px 48px -12px rgba(2, 6, 23, 0.78),
+    0 0 28px -8px rgba(20, 184, 166, 0.28);
+}
+
+/* Tactile button hover glow & sheen */
+.btn-glass-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #10b981 0%, #0d9488 55%, #0f766e 100%);
+  border: 1px solid rgba(167, 243, 208, 0.35);
+  border-top-color: rgba(236, 253, 245, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 26px -8px rgba(16, 185, 129, 0.45);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    filter 220ms ease;
+}
+
+.btn-glass-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-glass-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 16px 34px -8px rgba(20, 184, 166, 0.6);
+}
+
+.btn-glass-primary:hover:not(:disabled)::after {
+  transform: translateX(120%);
+}
+
+.btn-glass-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.btn-glass-secondary {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.btn-glass-secondary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background-color: rgba(255, 255, 255, 0.11);
+  border-color: rgba(94, 234, 212, 0.36);
+  border-top-color: rgba(255, 255, 255, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 12px 26px -10px rgba(20, 184, 166, 0.32);
+}
+
+.btn-glass-secondary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Global subtle button tactile feedback inside dark glass shell */
+.civic-dark-shell button,
+.civic-dark-shell a {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    color 200ms ease;
+}
+
+.civic-dark-shell button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.civic-dark-shell button:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Deep sub-page dark-glass surface adaptation (keeps maps & crisp buttons intact) */
+.civic-dark-shell :is(input, select, textarea):not([type='checkbox']):not([type='radio']) {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.civic-dark-shell :is(input, select, textarea)::placeholder {
+  color: rgba(148, 163, 184, 0.72);
+}
+
+.civic-dark-shell :is(input, select, textarea):focus {
+  border-color: rgba(45, 212, 191, 0.65);
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.16);
+}
+
+.civic-dark-shell select option {
+  background-color: #0b1220;
+  color: #f1f5f9;
+}
+
+/* Harmonize legacy light nested utility surfaces inside the dark-glass shell */
+.civic-dark-shell .bg-white:not(.leaflet-container *),
+.civic-dark-shell .bg-slate-50:not(.leaflet-container *),
+.civic-dark-shell .bg-slate-50\/70:not(.leaflet-container *),
+.civic-dark-shell .bg-slate-100:not(.leaflet-container *) {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.civic-dark-shell .bg-slate-900 {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.24), rgba(15, 23, 42, 0.85)) !important;
+  border-color: rgba(45, 212, 191, 0.35) !important;
+}
+
+.civic-dark-shell .bg-teal-50,
+.civic-dark-shell .bg-teal-50\/60,
+.civic-dark-shell .bg-teal-50\/40 {
+  background-color: rgba(20, 184, 166, 0.12) !important;
+}
+
+.civic-dark-shell .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+.civic-dark-shell .bg-amber-50,
+.civic-dark-shell .bg-amber-50\/70 {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+
+.civic-dark-shell .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+
+.civic-dark-shell .bg-sky-50 {
+  background-color: rgba(14, 165, 233, 0.12) !important;
+}
+
+.civic-dark-shell .border-slate-200,
+.civic-dark-shell .border-slate-100,
+.civic-dark-shell .border-slate-300 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.civic-dark-shell .divide-slate-100 > :not(:last-child),
+.civic-dark-shell .divide-slate-200 > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.civic-dark-shell .text-slate-900,
+.civic-dark-shell .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+.civic-dark-shell .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+.civic-dark-shell .text-slate-600,
+.civic-dark-shell .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+.civic-dark-shell .text-teal-700,
+.civic-dark-shell .text-teal-800 {
+  color: #5eead4 !important;
+}
+
+.civic-dark-shell .text-emerald-800,
+.civic-dark-shell .text-emerald-900,
+.civic-dark-shell .text-emerald-700 {
+  color: #6ee7b7 !important;
+}
+
+.civic-dark-shell .text-amber-800,
+.civic-dark-shell .text-amber-900,
+.civic-dark-shell .text-amber-700 {
+  color: #fcd34d !important;
+}
+
+.civic-dark-shell .text-rose-800,
+.civic-dark-shell .text-rose-900,
+.civic-dark-shell .text-rose-700 {
+  color: #fda4af !important;
+}
+
+.civic-dark-shell .text-sky-800,
+.civic-dark-shell .text-sky-900,
+.civic-dark-shell .text-sky-700 {
+  color: #7dd3fc !important;
+}
+
+.civic-dark-shell .border-rose-200,
+.civic-dark-shell .border-rose-300 {
+  border-color: rgba(251, 113, 133, 0.35) !important;
+}
+
+.civic-dark-shell .border-amber-200,
+.civic-dark-shell .border-amber-300 {
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}
+
+.civic-dark-shell .border-emerald-200 {
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+.civic-dark-shell .border-teal-200,
+.civic-dark-shell .border-teal-300 {
+  border-color: rgba(45, 212, 191, 0.32) !important;
+}
+
+.civic-dark-shell .hover\:bg-slate-50:hover,
+.civic-dark-shell .hover\:bg-slate-100:hover,
+.civic-dark-shell .hover\:bg-teal-50\/40:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Keep Leaflet map popups cleanly legible */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Subtle Animations
+   -------------------------------------------------------------------------- */
 @keyframes civicHeroEnter {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes orbFloatA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28px, -22px, 0) scale(1.06);
+  }
+}
+
+@keyframes orbFloatB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-26px, 24px, 0) scale(1.05);
   }
 }
 
@@ -30,18 +341,22 @@
 }
 
 .animate-hero-enter-delayed {
-  animation: civicHeroEnter 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+  animation: civicHeroEnter 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.animate-orb-a {
+  animation: orbFloatA 16s ease-in-out infinite;
+}
+
+.animate-orb-b {
+  animation: orbFloatB 20s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-enter,
-  .animate-hero-enter-delayed {
+  .animate-hero-enter-delayed,
+  .animate-orb-a,
+  .animate-orb-b {
     animation: none;
   }
-}
-
-/* Ensure Leaflet map tiles and controls stay tidy inside rounded cards */
-.leaflet-container {
-  font-family: inherit;
-  z-index: 1;
 }

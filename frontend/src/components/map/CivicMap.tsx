@@ -172,10 +172,10 @@ export function CivicMap({
     <div className="space-y-2">
       <div
         ref={containerRef}
-        className={`w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-100 ${heightClass}`}
+        className={`w-full overflow-hidden rounded-xl border border-white/15 bg-slate-900/60 shadow-inner ${heightClass}`}
       />
       {showLegend && !selectable ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-red-600" />
