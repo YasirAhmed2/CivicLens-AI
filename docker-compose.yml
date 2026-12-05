@@ -1,0 +1,30 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "4000:4000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - PORT=4000
+      - DATABASE_PATH=/data/civiclens.db
+      - UPLOAD_DIR=/uploads
+    volumes:
+      - civiclens_db:/data
+      - civiclens_uploads:/uploads
+    restart: unless-stopped
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+    command: sh -c "npm install && npm run build && npm run preview -- --host 0.0.0.0 --port 5173"
+    depends_on:
+      - backend
+
+volumes:
+  civiclens_db:
+  civiclens_uploads:

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Build outputs
+backend/dist/
+frontend/dist/
+
+# Environment files
+.env
+backend/.env
+frontend/.env
+
+# Runtime database & uploads
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+backend/uploads/*
+backend/uploads-qa*
+!backend/uploads/.gitkeep
+!backend/data/.gitkeep
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
